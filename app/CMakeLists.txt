@@ -11,6 +11,11 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(app LANGUAGES C)
 
+# Verify that this sample is built through sysbuild to ensure MCUboot is
+# automatically included and that sample specific MCUboot configurations are
+# used when building MCUboot.
+test_sysbuild()
+
 target_sources(app PRIVATE 
     src/main.c
     src/as5047p.c

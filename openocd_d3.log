@@ -1,0 +1,306 @@
+Open On-Chip Debugger 0.12.0
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+User : 3 6 options.c:52 configuration_output_handler(): debug_level: 3
+User : 4 6 options.c:52 configuration_output_handler(): 
+Debug: 5 6 options.c:233 add_default_dirs(): bindir=/usr/bin
+Debug: 6 6 options.c:234 add_default_dirs(): pkgdatadir=/usr/share/openocd
+Debug: 7 6 options.c:235 add_default_dirs(): exepath=/usr/bin
+Debug: 8 6 options.c:236 add_default_dirs(): bin2data=../share/openocd
+Debug: 9 6 configuration.c:33 add_script_search_dir(): adding /home/paul/.config/openocd
+Debug: 10 6 configuration.c:33 add_script_search_dir(): adding /home/paul/.openocd
+Debug: 11 6 configuration.c:33 add_script_search_dir(): adding /usr/bin/../share/openocd/site
+Debug: 12 6 configuration.c:33 add_script_search_dir(): adding /usr/bin/../share/openocd/scripts
+Debug: 13 6 command.c:155 script_debug(): command - ocd_find interface/cmsis-dap.cfg
+Debug: 14 9 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/interface/cmsis-dap.cfg
+Debug: 15 9 command.c:155 script_debug(): command - adapter driver cmsis-dap
+Debug: 16 9 command.c:155 script_debug(): command - adapter speed 100
+Debug: 17 9 adapter.c:251 adapter_config_khz(): handle adapter khz
+Debug: 18 9 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 19 9 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+User : 20 9 options.c:52 configuration_output_handler(): adapter speed: 100 kHz
+User : 21 9 options.c:52 configuration_output_handler(): 
+Debug: 22 9 command.c:155 script_debug(): command - transport select swd
+User : 23 10 options.c:52 configuration_output_handler(): swdUser : 24 10 options.c:52 configuration_output_handler(): 
+Debug: 25 10 command.c:155 script_debug(): command - ocd_find target/stm32h7x.cfg
+Debug: 26 10 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/target/stm32h7x.cfg
+Debug: 27 11 command.c:155 script_debug(): command - ocd_find target/swj-dp.tcl
+Debug: 28 11 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/target/swj-dp.tcl
+Debug: 29 11 command.c:155 script_debug(): command - transport select
+Debug: 30 11 command.c:155 script_debug(): command - ocd_find mem_helper.tcl
+Debug: 31 11 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/mem_helper.tcl
+Debug: 32 11 command.c:155 script_debug(): command - add_usage_text mrw address
+Debug: 33 11 command.c:155 script_debug(): command - add_help_text mrw Returns value of word in memory.
+Debug: 34 11 command.c:155 script_debug(): command - add_usage_text mrh address
+Debug: 35 11 command.c:155 script_debug(): command - add_help_text mrh Returns value of halfword in memory.
+Debug: 36 11 command.c:155 script_debug(): command - add_usage_text mrb address
+Debug: 37 11 command.c:155 script_debug(): command - add_help_text mrb Returns value of byte in memory.
+Debug: 38 11 command.c:155 script_debug(): command - add_usage_text mmw address setbits clearbits
+Debug: 39 11 command.c:155 script_debug(): command - add_help_text mmw Modify word in memory. new_val = (old_val & ~clearbits) | setbits;
+Debug: 40 11 command.c:155 script_debug(): command - transport select
+Debug: 41 11 command.c:155 script_debug(): command - transport select
+Debug: 42 11 command.c:155 script_debug(): command - transport select
+Debug: 43 11 command.c:155 script_debug(): command - swd newdap stm32h7x cpu -irlen 4 -ircapture 0x1 -irmask 0xf -expected-id 0x6ba02477
+Debug: 44 11 tcl.c:557 jim_newtap_cmd(): Creating New Tap, Chip: stm32h7x, Tap: cpu, Dotted: stm32h7x.cpu, 8 params
+Debug: 45 11 core.c:1474 jtag_tap_init(): Created Tap: stm32h7x.cpu @ abs position 0, irlen 0, capture: 0x0 mask: 0x0
+Debug: 46 11 command.c:155 script_debug(): command - dap create stm32h7x.dap -chain-position stm32h7x.cpu
+Debug: 47 12 command.c:155 script_debug(): command - transport select
+Debug: 48 12 command.c:155 script_debug(): command - transport select
+Debug: 49 12 command.c:155 script_debug(): command - target create stm32h7x.ap2 mem_ap -dap stm32h7x.dap -ap-num 2
+Debug: 50 12 command.c:155 script_debug(): command - swo create stm32h7x.swo -dap stm32h7x.dap -ap-num 2 -baseaddr 0xE00E3000
+Debug: 51 12 command.c:155 script_debug(): command - tpiu create stm32h7x.tpiu -dap stm32h7x.dap -ap-num 2 -baseaddr 0xE00F5000
+Debug: 52 12 command.c:155 script_debug(): command - target create stm32h7x.cpu0 cortex_m -endian little -dap stm32h7x.dap -ap-num 0
+Debug: 53 13 command.c:289 register_command(): command 'tpiu' is already registered
+Debug: 54 13 command.c:289 register_command(): command 'rtt' is already registered
+Debug: 55 14 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -work-area-phys 0x20000000 -work-area-size 0x10000 -work-area-backup 0
+Debug: 56 14 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 57 14 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 58 14 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 59 14 command.c:155 script_debug(): command - flash bank stm32h7x.bank1.cpu0 stm32h7x 0x08000000 0 0 0 stm32h7x.cpu0
+Debug: 60 14 tcl.c:1305 handle_flash_bank_command(): 'stm32h7x' driver usage field missing
+Debug: 61 14 command.c:155 script_debug(): command - targets stm32h7x.cpu0
+Debug: 62 14 command.c:155 script_debug(): command - adapter speed 1800
+Debug: 63 14 adapter.c:251 adapter_config_khz(): handle adapter khz
+Debug: 64 14 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 65 14 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 66 14 command.c:155 script_debug(): command - adapter srst delay 100
+Debug: 67 14 command.c:155 script_debug(): command - transport select
+Debug: 68 14 command.c:155 script_debug(): command - reset_config srst_nogate
+Debug: 69 14 command.c:155 script_debug(): command - transport select
+Debug: 70 14 command.c:155 script_debug(): command - stm32h7x.cpu0 cortex_m reset_config sysresetreq
+Debug: 71 14 command.c:155 script_debug(): command - stm32h7x.dap apcsw 0x08000000 0x08000000
+Debug: 72 14 arm_adi_v5.c:1105 dap_get_config_ap(): refcount AP#0x0 get_config 1
+Debug: 73 14 arm_adi_v5.c:1120 dap_put_ap(): refcount AP#0x0 put 0
+Debug: 74 14 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event examine-end 
+	# Enable D3 and D1 DBG clocks
+	# DBGMCU_CR |= D3DBGCKEN | D1DBGCKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00600000 0
+
+	# Enable debug during low power modes (uses more power)
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D1 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000007 0
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D2 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000038 0
+
+	# Stop watchdog counters during halt
+	# DBGMCU_APB3FZ1 |= WWDG1
+	stm32h7x_dbgmcu_mmw 0x034 0x00000040 0
+	# DBGMCU_APB1LFZ1 |= WWDG2
+	stm32h7x_dbgmcu_mmw 0x03C 0x00000800 0
+	# DBGMCU_APB4FZ1 |= WDGLSD1 | WDGLSD2
+	stm32h7x_dbgmcu_mmw 0x054 0x000C0000 0
+
+	# Enable clock for tracing
+	# DBGMCU_CR |= TRACECLKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00100000 0
+
+	# RM0399 (id 0x450) M7+M4 with SWO Funnel
+	# RM0433 (id 0x450) M7 with SWO Funnel
+	# RM0455 (id 0x480) M7 without SWO Funnel
+	# RM0468 (id 0x483) M7 without SWO Funnel
+	# Enable CM7 and CM4 slave ports in SWO trace Funnel
+	# Works ok also on devices single core and without SWO funnel
+	# Hack, use stm32h7x_dbgmcu_mmw with big offset to control SWTF
+	# SWTF_CTRL |= ENS0 | ENS1
+	stm32h7x_dbgmcu_mmw 0x3000 0x00000003 0
+
+Debug: 75 14 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event reset-init 
+	# Clock after reset is HSI at 64 MHz, no need of PLL
+	adapter speed 4000
+
+Debug: 76 14 command.c:155 script_debug(): command - init
+Debug: 77 14 command.c:155 script_debug(): command - target init
+Debug: 78 14 command.c:155 script_debug(): command - target names
+Debug: 79 14 command.c:155 script_debug(): command - stm32h7x.ap2 cget -event gdb-flash-erase-start
+Debug: 80 14 command.c:155 script_debug(): command - stm32h7x.ap2 configure -event gdb-flash-erase-start reset init
+Debug: 81 14 command.c:155 script_debug(): command - stm32h7x.ap2 cget -event gdb-flash-write-end
+Debug: 82 14 command.c:155 script_debug(): command - stm32h7x.ap2 configure -event gdb-flash-write-end reset halt
+Debug: 83 14 command.c:155 script_debug(): command - stm32h7x.ap2 cget -event gdb-attach
+Debug: 84 14 command.c:155 script_debug(): command - stm32h7x.ap2 configure -event gdb-attach halt 1000
+Debug: 85 14 command.c:155 script_debug(): command - stm32h7x.cpu0 cget -event gdb-flash-erase-start
+Debug: 86 14 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event gdb-flash-erase-start reset init
+Debug: 87 14 command.c:155 script_debug(): command - stm32h7x.cpu0 cget -event gdb-flash-write-end
+Debug: 88 14 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event gdb-flash-write-end reset halt
+Debug: 89 14 command.c:155 script_debug(): command - stm32h7x.cpu0 cget -event gdb-attach
+Debug: 90 14 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event gdb-attach halt 1000
+Debug: 91 14 target.c:1657 handle_target_init_command(): Initializing targets...
+Debug: 92 15 mem_ap.c:61 mem_ap_init_target(): mem_ap_init_target
+Debug: 93 15 semihosting_common.c:109 semihosting_common_init():  
+Debug: 94 31 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x0bda:0x0411: Access denied (insufficient permissions)
+Debug: 95 31 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x0bda:0x0411: Access denied (insufficient permissions)
+Debug: 96 31 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x05e3:0x0626: Access denied (insufficient permissions)
+Debug: 97 31 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x0bda:0x0411: Access denied (insufficient permissions)
+Debug: 98 31 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x1d6b:0x0003: Access denied (insufficient permissions)
+Debug: 99 38 cmsis_dap_usb_bulk.c:150 cmsis_dap_usb_open(): found product string of 0x2fe3:0x0204 'Zephyr CMSIS-DAP'
+Debug: 100 38 cmsis_dap_usb_bulk.c:170 cmsis_dap_usb_open(): enumerating interfaces of 0x2fe3:0x0204
+Debug: 101 38 cmsis_dap_usb_bulk.c:230 cmsis_dap_usb_open(): skipping interface 0, has only 1 endpoints
+Debug: 102 38 cmsis_dap_usb_bulk.c:237 cmsis_dap_usb_open(): skipping interface 1, endpoint[0] is not bulk out
+Debug: 103 42 cmsis_dap_usb_bulk.c:217 cmsis_dap_usb_open(): found interface 2 string 'CMSIS-DAP v2'
+Info : 104 42 cmsis_dap_usb_bulk.c:320 cmsis_dap_usb_open(): Using CMSIS-DAPv2 interface with VID:PID=0x2fe3:0x0204, serial=3432383330364B05001E0042
+Info : 105 53 cmsis_dap.c:1027 cmsis_dap_get_caps_info(): CMSIS-DAP: SWD supported
+Info : 106 53 cmsis_dap.c:1027 cmsis_dap_get_caps_info(): CMSIS-DAP: Atomic commands supported
+Info : 107 53 cmsis_dap.c:1004 cmsis_dap_get_version_info(): CMSIS-DAP: FW Version = 2.1.0
+Info : 108 53 cmsis_dap.c:1156 cmsis_dap_swd_open(): CMSIS-DAP: Interface Initialised (SWD)
+Debug: 109 53 cmsis_dap.c:1238 cmsis_dap_init(): CMSIS-DAP: Packet Count = 4
+Debug: 110 53 cmsis_dap.c:1241 cmsis_dap_init(): Allocating FIFO for 3 pending packets
+Info : 111 53 cmsis_dap.c:1060 cmsis_dap_get_status(): SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 0 TDO = 0 nTRST = 0 nRESET = 1
+Info : 112 54 cmsis_dap.c:1292 cmsis_dap_init(): CMSIS-DAP: Interface ready
+Debug: 113 54 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 114 54 adapter.c:219 adapter_khz_to_speed(): have adapter set up
+Debug: 115 54 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 116 54 adapter.c:219 adapter_khz_to_speed(): have adapter set up
+Info : 117 54 adapter.c:179 adapter_init(): clock speed 1800 kHz
+Debug: 118 54 openocd.c:134 handle_init_command(): Debug Adapter init complete
+Debug: 119 54 command.c:155 script_debug(): command - transport init
+Debug: 120 54 transport.c:219 handle_transport_init(): handle_transport_init
+Debug: 121 54 command.c:155 script_debug(): command - dap init
+Debug: 122 54 arm_dap.c:97 dap_init_all(): Initializing all DAPs ...
+Debug: 123 54 arm_dap.c:121 dap_init_all(): DAP stm32h7x.cpu configured by default to use ADIv5 protocol
+Debug: 124 54 cmsis_dap.c:1100 cmsis_dap_swd_switch_seq(): JTAG-to-SWD
+Info : 125 54 adi_v5_swd.c:370 swd_connect_single(): SWD DPIDR 0x6ba02477
+Debug: 126 55 arm_adi_v5.c:679 dap_dp_init(): stm32h7x.dap
+Debug: 127 55 arm_adi_v5.c:711 dap_dp_init(): DAP: wait CDBGPWRUPACK
+Debug: 128 55 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x20000000, value 0x20000000
+Debug: 129 55 arm_adi_v5.c:719 dap_dp_init(): DAP: wait CSYSPWRUPACK
+Debug: 130 55 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x80000000, value 0x80000000
+Debug: 131 55 cmsis_dap.c:808 cmsis_dap_swd_write_from_queue(): refusing to enable sticky overrun detection
+Debug: 132 55 openocd.c:151 handle_init_command(): Examining targets...
+Debug: 133 55 target.c:1843 target_call_event_callbacks(): target event 19 (examine-start) for core stm32h7x.ap2
+Debug: 134 55 arm_adi_v5.c:1095 dap_get_ap(): refcount AP#0x2 get 1
+Debug: 135 56 arm_adi_v5.c:825 mem_ap_init(): MEM_AP Packed Transfers: disabled
+Debug: 136 56 arm_adi_v5.c:836 mem_ap_init(): MEM_AP CFG: large data 0, long address 0, big-endian 0
+Debug: 137 56 target.c:1843 target_call_event_callbacks(): target event 21 (examine-end) for core stm32h7x.ap2
+Debug: 138 56 target.c:1843 target_call_event_callbacks(): target event 19 (examine-start) for core stm32h7x.cpu0
+Debug: 139 56 arm_adi_v5.c:1095 dap_get_ap(): refcount AP#0x0 get 1
+Debug: 140 57 arm_adi_v5.c:825 mem_ap_init(): MEM_AP Packed Transfers: enabled
+Debug: 141 57 arm_adi_v5.c:836 mem_ap_init(): MEM_AP CFG: large data 0, long address 0, big-endian 0
+Debug: 142 57 target.c:2628 target_read_u32(): address: 0xe000ed00, value: 0x411fc271
+Info : 143 57 cortex_m.c:2369 cortex_m_examine(): [stm32h7x.cpu0] Cortex-M7 r1p1 processor detected
+Debug: 144 57 cortex_m.c:2384 cortex_m_examine(): [stm32h7x.cpu0] cpuid: 0x411fc271
+Debug: 145 58 target.c:2628 target_read_u32(): address: 0xe000ef40, value: 0x10110221
+Debug: 146 58 target.c:2628 target_read_u32(): address: 0xe000ef44, value: 0x12000011
+Debug: 147 58 cortex_m.c:2404 cortex_m_examine(): [stm32h7x.cpu0] Cortex-M7 floating point feature FPv5_DP found
+Debug: 148 58 target.c:2628 target_read_u32(): address: 0xe000edf0, value: 0x02010000
+Debug: 149 58 cortex_m.c:2441 cortex_m_examine(): [stm32h7x.cpu0] reset happened some time ago, ignore
+Debug: 150 58 target.c:2716 target_write_u32(): address: 0xe000edf0, value: 0xa05f0001
+Debug: 151 58 target.c:2716 target_write_u32(): address: 0xe000edfc, value: 0x01000000
+Debug: 152 59 target.c:2628 target_read_u32(): address: 0xe0002000, value: 0x10000080
+Debug: 153 59 target.c:2716 target_write_u32(): address: 0xe0002008, value: 0x00000000
+Debug: 154 59 target.c:2716 target_write_u32(): address: 0xe000200c, value: 0x00000000
+Debug: 155 59 target.c:2716 target_write_u32(): address: 0xe0002010, value: 0x00000000
+Debug: 156 60 target.c:2716 target_write_u32(): address: 0xe0002014, value: 0x00000000
+Debug: 157 60 target.c:2716 target_write_u32(): address: 0xe0002018, value: 0x00000000
+Debug: 158 60 target.c:2716 target_write_u32(): address: 0xe000201c, value: 0x00000000
+Debug: 159 60 target.c:2716 target_write_u32(): address: 0xe0002020, value: 0x00000000
+Debug: 160 60 target.c:2716 target_write_u32(): address: 0xe0002024, value: 0x00000000
+Debug: 161 60 cortex_m.c:2488 cortex_m_examine(): [stm32h7x.cpu0] FPB fpcr 0x10000080, numcode 8, numlit 0
+Debug: 162 61 target.c:2628 target_read_u32(): address: 0xe0001000, value: 0x40000000
+Debug: 163 61 cortex_m.c:2187 cortex_m_dwt_setup(): [stm32h7x.cpu0] DWT_CTRL: 0x40000000
+Debug: 164 61 target.c:2628 target_read_u32(): address: 0xe0001fbc, value: 0x00000000
+Debug: 165 61 cortex_m.c:2194 cortex_m_dwt_setup(): [stm32h7x.cpu0] DWT_DEVARCH: 0x0
+Debug: 166 61 target.c:2716 target_write_u32(): address: 0xe0001028, value: 0x00000000
+Debug: 167 61 target.c:2716 target_write_u32(): address: 0xe0001038, value: 0x00000000
+Debug: 168 62 target.c:2716 target_write_u32(): address: 0xe0001048, value: 0x00000000
+Debug: 169 62 target.c:2716 target_write_u32(): address: 0xe0001058, value: 0x00000000
+Debug: 170 62 cortex_m.c:2241 cortex_m_dwt_setup(): [stm32h7x.cpu0] DWT dwtcr 0x40000000, comp 4, watch/trigger
+Info : 171 62 cortex_m.c:2498 cortex_m_examine(): [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Debug: 172 62 target.c:1843 target_call_event_callbacks(): target event 21 (examine-end) for core stm32h7x.cpu0
+Debug: 173 62 target.c:5099 target_handle_event(): target(1): stm32h7x.cpu0 (cortex_m) event: 21 (examine-end) action: 
+	# Enable D3 and D1 DBG clocks
+	# DBGMCU_CR |= D3DBGCKEN | D1DBGCKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00600000 0
+
+	# Enable debug during low power modes (uses more power)
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D1 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000007 0
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D2 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000038 0
+
+	# Stop watchdog counters during halt
+	# DBGMCU_APB3FZ1 |= WWDG1
+	stm32h7x_dbgmcu_mmw 0x034 0x00000040 0
+	# DBGMCU_APB1LFZ1 |= WWDG2
+	stm32h7x_dbgmcu_mmw 0x03C 0x00000800 0
+	# DBGMCU_APB4FZ1 |= WDGLSD1 | WDGLSD2
+	stm32h7x_dbgmcu_mmw 0x054 0x000C0000 0
+
+	# Enable clock for tracing
+	# DBGMCU_CR |= TRACECLKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00100000 0
+
+	# RM0399 (id 0x450) M7+M4 with SWO Funnel
+	# RM0433 (id 0x450) M7 with SWO Funnel
+	# RM0455 (id 0x480) M7 without SWO Funnel
+	# RM0468 (id 0x483) M7 without SWO Funnel
+	# Enable CM7 and CM4 slave ports in SWO trace Funnel
+	# Works ok also on devices single core and without SWO funnel
+	# Hack, use stm32h7x_dbgmcu_mmw with big offset to control SWTF
+	# SWTF_CTRL |= ENS0 | ENS1
+	stm32h7x_dbgmcu_mmw 0x3000 0x00000003 0
+
+Debug: 174 62 command.c:155 script_debug(): command - transport select
+Debug: 175 62 command.c:155 script_debug(): command - target current
+Debug: 176 62 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 177 62 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 178 63 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 6291456
+Debug: 179 63 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 180 63 command.c:155 script_debug(): command - transport select
+Debug: 181 63 command.c:155 script_debug(): command - target current
+Debug: 182 63 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 183 63 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 184 63 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 6291463
+Debug: 185 63 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 186 64 command.c:155 script_debug(): command - transport select
+Debug: 187 64 command.c:155 script_debug(): command - target current
+Debug: 188 64 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 189 64 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 190 64 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 6291519
+Debug: 191 64 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 192 64 command.c:155 script_debug(): command - transport select
+Debug: 193 64 command.c:155 script_debug(): command - target current
+Debug: 194 64 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018036 32 1
+Debug: 195 64 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1034; size 4; count 1
+Debug: 196 64 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018036 64
+Debug: 197 64 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1034; size 4; count 1
+Debug: 198 65 command.c:155 script_debug(): command - transport select
+Debug: 199 65 command.c:155 script_debug(): command - target current
+Debug: 200 65 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018044 32 1
+Debug: 201 65 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e103c; size 4; count 1
+Debug: 202 65 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018044 2048
+Debug: 203 65 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e103c; size 4; count 1
+Debug: 204 65 command.c:155 script_debug(): command - transport select
+Debug: 205 65 command.c:155 script_debug(): command - target current
+Debug: 206 65 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018068 32 1
+Debug: 207 65 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1054; size 4; count 1
+Debug: 208 66 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018068 786432
+Debug: 209 66 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1054; size 4; count 1
+Debug: 210 66 command.c:155 script_debug(): command - transport select
+Debug: 211 66 command.c:155 script_debug(): command - target current
+Debug: 212 66 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 213 66 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 214 66 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 215 66 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 216 66 command.c:155 script_debug(): command - transport select
+Debug: 217 66 command.c:155 script_debug(): command - target current
+Debug: 218 66 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759030272 32 1
+Debug: 219 66 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e4000; size 4; count 1
+Debug: 220 67 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759030272 771
+Debug: 221 67 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e4000; size 4; count 1
+Debug: 222 67 command.c:155 script_debug(): command - flash init
+Debug: 223 67 tcl.c:1375 handle_flash_init_command(): Initializing flash devices...
+Debug: 224 67 command.c:155 script_debug(): command - nand init
+Debug: 225 67 tcl.c:487 handle_nand_init_command(): Initializing NAND devices...
+Debug: 226 67 command.c:155 script_debug(): command - pld init
+Debug: 227 67 pld.c:194 handle_pld_init_command(): Initializing PLDs...
+Debug: 228 67 command.c:155 script_debug(): command - tpiu init
+Info : 229 67 gdb_server.c:3825 gdb_target_add_one(): gdb port disabled
+Info : 230 67 gdb_server.c:3791 gdb_target_start(): starting gdb server for stm32h7x.cpu0 on 3333
+Info : 231 67 server.c:297 add_service(): Listening on port 3333 for gdb connections
+Debug: 232 67 command.c:155 script_debug(): command - exit
+Debug: 233 67 mem_ap.c:71 mem_ap_deinit_target(): mem_ap_deinit_target
+Debug: 234 67 arm_adi_v5.c:1120 dap_put_ap(): refcount AP#0x2 put 0
+Debug: 235 67 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 236 67 arm_adi_v5.c:1120 dap_put_ap(): refcount AP#0x0 put 0
+Debug: 237 67 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 238 68 cmsis_dap.c:1110 cmsis_dap_swd_switch_seq(): SWD-to-JTAG

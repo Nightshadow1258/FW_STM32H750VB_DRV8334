@@ -1,0 +1,735 @@
+Open On-Chip Debugger 0.12.0
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+User : 3 1 options.c:52 configuration_output_handler(): debug_level: 3
+User : 4 1 options.c:52 configuration_output_handler(): 
+Debug: 5 1 options.c:233 add_default_dirs(): bindir=/usr/bin
+Debug: 6 1 options.c:234 add_default_dirs(): pkgdatadir=/usr/share/openocd
+Debug: 7 1 options.c:235 add_default_dirs(): exepath=/usr/bin
+Debug: 8 1 options.c:236 add_default_dirs(): bin2data=../share/openocd
+Debug: 9 1 configuration.c:33 add_script_search_dir(): adding /home/paul/.config/openocd
+Debug: 10 1 configuration.c:33 add_script_search_dir(): adding /home/paul/.openocd
+Debug: 11 1 configuration.c:33 add_script_search_dir(): adding /usr/bin/../share/openocd/site
+Debug: 12 1 configuration.c:33 add_script_search_dir(): adding /usr/bin/../share/openocd/scripts
+Debug: 13 1 command.c:155 script_debug(): command - ocd_find boards/vendor/stm32h750vb_bldc/support/openocd.cfg
+Debug: 14 1 configuration.c:88 find_file(): found boards/vendor/stm32h750vb_bldc/support/openocd.cfg
+Debug: 15 1 command.c:155 script_debug(): command - ocd_find interface/cmsis-dap.cfg
+Debug: 16 1 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/interface/cmsis-dap.cfg
+Debug: 17 1 command.c:155 script_debug(): command - adapter driver cmsis-dap
+Debug: 18 1 command.c:155 script_debug(): command - transport select swd
+Debug: 19 1 command.c:155 script_debug(): command - ocd_find target/stm32h7x.cfg
+Debug: 20 1 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/target/stm32h7x.cfg
+Debug: 21 1 command.c:155 script_debug(): command - ocd_find target/swj-dp.tcl
+Debug: 22 1 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/target/swj-dp.tcl
+Debug: 23 1 command.c:155 script_debug(): command - transport select
+Debug: 24 1 command.c:155 script_debug(): command - ocd_find mem_helper.tcl
+Debug: 25 1 configuration.c:88 find_file(): found /usr/bin/../share/openocd/scripts/mem_helper.tcl
+Debug: 26 1 command.c:155 script_debug(): command - add_usage_text mrw address
+Debug: 27 1 command.c:155 script_debug(): command - add_help_text mrw Returns value of word in memory.
+Debug: 28 1 command.c:155 script_debug(): command - add_usage_text mrh address
+Debug: 29 1 command.c:155 script_debug(): command - add_help_text mrh Returns value of halfword in memory.
+Debug: 30 1 command.c:155 script_debug(): command - add_usage_text mrb address
+Debug: 31 1 command.c:155 script_debug(): command - add_help_text mrb Returns value of byte in memory.
+Debug: 32 1 command.c:155 script_debug(): command - add_usage_text mmw address setbits clearbits
+Debug: 33 1 command.c:155 script_debug(): command - add_help_text mmw Modify word in memory. new_val = (old_val & ~clearbits) | setbits;
+Debug: 34 1 command.c:155 script_debug(): command - transport select
+Debug: 35 1 command.c:155 script_debug(): command - transport select
+Debug: 36 1 command.c:155 script_debug(): command - transport select
+Debug: 37 1 command.c:155 script_debug(): command - swd newdap stm32h7x cpu -irlen 4 -ircapture 0x1 -irmask 0xf -expected-id 0x6ba02477
+Debug: 38 1 tcl.c:557 jim_newtap_cmd(): Creating New Tap, Chip: stm32h7x, Tap: cpu, Dotted: stm32h7x.cpu, 8 params
+Debug: 39 1 core.c:1474 jtag_tap_init(): Created Tap: stm32h7x.cpu @ abs position 0, irlen 0, capture: 0x0 mask: 0x0
+Debug: 40 1 command.c:155 script_debug(): command - dap create stm32h7x.dap -chain-position stm32h7x.cpu
+Debug: 41 1 command.c:155 script_debug(): command - transport select
+Debug: 42 1 command.c:155 script_debug(): command - transport select
+Debug: 43 1 command.c:155 script_debug(): command - target create stm32h7x.ap2 mem_ap -dap stm32h7x.dap -ap-num 2
+Debug: 44 1 command.c:155 script_debug(): command - swo create stm32h7x.swo -dap stm32h7x.dap -ap-num 2 -baseaddr 0xE00E3000
+Debug: 45 1 command.c:155 script_debug(): command - tpiu create stm32h7x.tpiu -dap stm32h7x.dap -ap-num 2 -baseaddr 0xE00F5000
+Debug: 46 1 command.c:155 script_debug(): command - target create stm32h7x.cpu0 cortex_m -endian little -dap stm32h7x.dap -ap-num 0
+Debug: 47 1 command.c:289 register_command(): command 'tpiu' is already registered
+Debug: 48 1 command.c:289 register_command(): command 'rtt' is already registered
+Debug: 49 1 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -work-area-phys 0x20000000 -work-area-size 0x10000 -work-area-backup 0
+Debug: 50 1 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 51 1 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 52 1 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 53 1 command.c:155 script_debug(): command - flash bank stm32h7x.bank1.cpu0 stm32h7x 0x08000000 0 0 0 stm32h7x.cpu0
+Debug: 54 1 tcl.c:1305 handle_flash_bank_command(): 'stm32h7x' driver usage field missing
+Debug: 55 1 command.c:155 script_debug(): command - targets stm32h7x.cpu0
+Debug: 56 1 command.c:155 script_debug(): command - adapter speed 1800
+Debug: 57 1 adapter.c:251 adapter_config_khz(): handle adapter khz
+Debug: 58 1 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 59 1 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 60 1 command.c:155 script_debug(): command - adapter srst delay 100
+Debug: 61 2 command.c:155 script_debug(): command - transport select
+Debug: 62 2 command.c:155 script_debug(): command - reset_config srst_nogate
+Debug: 63 2 command.c:155 script_debug(): command - transport select
+Debug: 64 2 command.c:155 script_debug(): command - stm32h7x.cpu0 cortex_m reset_config sysresetreq
+Debug: 65 2 command.c:155 script_debug(): command - stm32h7x.dap apcsw 0x08000000 0x08000000
+Debug: 66 2 arm_adi_v5.c:1105 dap_get_config_ap(): refcount AP#0x0 get_config 1
+Debug: 67 2 arm_adi_v5.c:1120 dap_put_ap(): refcount AP#0x0 put 0
+Debug: 68 2 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event examine-end 
+	# Enable D3 and D1 DBG clocks
+	# DBGMCU_CR |= D3DBGCKEN | D1DBGCKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00600000 0
+
+	# Enable debug during low power modes (uses more power)
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D1 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000007 0
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D2 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000038 0
+
+	# Stop watchdog counters during halt
+	# DBGMCU_APB3FZ1 |= WWDG1
+	stm32h7x_dbgmcu_mmw 0x034 0x00000040 0
+	# DBGMCU_APB1LFZ1 |= WWDG2
+	stm32h7x_dbgmcu_mmw 0x03C 0x00000800 0
+	# DBGMCU_APB4FZ1 |= WDGLSD1 | WDGLSD2
+	stm32h7x_dbgmcu_mmw 0x054 0x000C0000 0
+
+	# Enable clock for tracing
+	# DBGMCU_CR |= TRACECLKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00100000 0
+
+	# RM0399 (id 0x450) M7+M4 with SWO Funnel
+	# RM0433 (id 0x450) M7 with SWO Funnel
+	# RM0455 (id 0x480) M7 without SWO Funnel
+	# RM0468 (id 0x483) M7 without SWO Funnel
+	# Enable CM7 and CM4 slave ports in SWO trace Funnel
+	# Works ok also on devices single core and without SWO funnel
+	# Hack, use stm32h7x_dbgmcu_mmw with big offset to control SWTF
+	# SWTF_CTRL |= ENS0 | ENS1
+	stm32h7x_dbgmcu_mmw 0x3000 0x00000003 0
+
+Debug: 69 2 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event reset-init 
+	# Clock after reset is HSI at 64 MHz, no need of PLL
+	adapter speed 4000
+
+Debug: 70 2 command.c:155 script_debug(): command - flash bank stm32h7x.qspi stmqspi 0x90000000 0 0 0 stm32h7x.cpu0 0x52005000
+Debug: 71 2 stmqspi.c:210 stmqspi_flash_bank_command(): stmqspi_flash_bank_command
+Debug: 72 2 tcl.c:1305 handle_flash_bank_command(): 'stmqspi' driver usage field missing
+Debug: 73 2 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event reset-init 
+    adapter speed 1800
+    qspi_init
+
+Debug: 74 2 command.c:155 script_debug(): command - init
+Debug: 75 2 command.c:155 script_debug(): command - target init
+Debug: 76 2 command.c:155 script_debug(): command - target names
+Debug: 77 2 command.c:155 script_debug(): command - stm32h7x.ap2 cget -event gdb-flash-erase-start
+Debug: 78 2 command.c:155 script_debug(): command - stm32h7x.ap2 configure -event gdb-flash-erase-start reset init
+Debug: 79 2 command.c:155 script_debug(): command - stm32h7x.ap2 cget -event gdb-flash-write-end
+Debug: 80 2 command.c:155 script_debug(): command - stm32h7x.ap2 configure -event gdb-flash-write-end reset halt
+Debug: 81 2 command.c:155 script_debug(): command - stm32h7x.ap2 cget -event gdb-attach
+Debug: 82 2 command.c:155 script_debug(): command - stm32h7x.ap2 configure -event gdb-attach halt 1000
+Debug: 83 2 command.c:155 script_debug(): command - stm32h7x.cpu0 cget -event gdb-flash-erase-start
+Debug: 84 2 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event gdb-flash-erase-start reset init
+Debug: 85 2 command.c:155 script_debug(): command - stm32h7x.cpu0 cget -event gdb-flash-write-end
+Debug: 86 2 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event gdb-flash-write-end reset halt
+Debug: 87 2 command.c:155 script_debug(): command - stm32h7x.cpu0 cget -event gdb-attach
+Debug: 88 2 command.c:155 script_debug(): command - stm32h7x.cpu0 configure -event gdb-attach halt 1000
+Debug: 89 2 target.c:1657 handle_target_init_command(): Initializing targets...
+Debug: 90 2 mem_ap.c:61 mem_ap_init_target(): mem_ap_init_target
+Debug: 91 2 semihosting_common.c:109 semihosting_common_init():  
+Debug: 92 18 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x0bda:0x0411: Access denied (insufficient permissions)
+Debug: 93 18 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x0bda:0x0411: Access denied (insufficient permissions)
+Debug: 94 18 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x05e3:0x0626: Access denied (insufficient permissions)
+Debug: 95 18 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x0bda:0x0411: Access denied (insufficient permissions)
+Debug: 96 18 cmsis_dap_usb_bulk.c:105 cmsis_dap_usb_open(): could not open device 0x1d6b:0x0003: Access denied (insufficient permissions)
+Debug: 97 25 cmsis_dap_usb_bulk.c:150 cmsis_dap_usb_open(): found product string of 0x2fe3:0x0204 'Zephyr CMSIS-DAP'
+Debug: 98 25 cmsis_dap_usb_bulk.c:170 cmsis_dap_usb_open(): enumerating interfaces of 0x2fe3:0x0204
+Debug: 99 25 cmsis_dap_usb_bulk.c:230 cmsis_dap_usb_open(): skipping interface 0, has only 1 endpoints
+Debug: 100 25 cmsis_dap_usb_bulk.c:237 cmsis_dap_usb_open(): skipping interface 1, endpoint[0] is not bulk out
+Debug: 101 29 cmsis_dap_usb_bulk.c:217 cmsis_dap_usb_open(): found interface 2 string 'CMSIS-DAP v2'
+Info : 102 29 cmsis_dap_usb_bulk.c:320 cmsis_dap_usb_open(): Using CMSIS-DAPv2 interface with VID:PID=0x2fe3:0x0204, serial=3432383330364B05001E0042
+Info : 103 39 cmsis_dap.c:1027 cmsis_dap_get_caps_info(): CMSIS-DAP: SWD supported
+Info : 104 39 cmsis_dap.c:1027 cmsis_dap_get_caps_info(): CMSIS-DAP: Atomic commands supported
+Info : 105 39 cmsis_dap.c:1004 cmsis_dap_get_version_info(): CMSIS-DAP: FW Version = 2.1.0
+Info : 106 39 cmsis_dap.c:1156 cmsis_dap_swd_open(): CMSIS-DAP: Interface Initialised (SWD)
+Debug: 107 39 cmsis_dap.c:1238 cmsis_dap_init(): CMSIS-DAP: Packet Count = 4
+Debug: 108 39 cmsis_dap.c:1241 cmsis_dap_init(): Allocating FIFO for 3 pending packets
+Info : 109 39 cmsis_dap.c:1060 cmsis_dap_get_status(): SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 0 TDO = 0 nTRST = 0 nRESET = 1
+Info : 110 40 cmsis_dap.c:1292 cmsis_dap_init(): CMSIS-DAP: Interface ready
+Debug: 111 40 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 112 40 adapter.c:219 adapter_khz_to_speed(): have adapter set up
+Debug: 113 40 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 114 40 adapter.c:219 adapter_khz_to_speed(): have adapter set up
+Info : 115 40 adapter.c:179 adapter_init(): clock speed 1800 kHz
+Debug: 116 40 openocd.c:134 handle_init_command(): Debug Adapter init complete
+Debug: 117 40 command.c:155 script_debug(): command - transport init
+Debug: 118 40 transport.c:219 handle_transport_init(): handle_transport_init
+Debug: 119 40 command.c:155 script_debug(): command - dap init
+Debug: 120 40 arm_dap.c:97 dap_init_all(): Initializing all DAPs ...
+Debug: 121 40 arm_dap.c:121 dap_init_all(): DAP stm32h7x.cpu configured by default to use ADIv5 protocol
+Debug: 122 40 cmsis_dap.c:1100 cmsis_dap_swd_switch_seq(): JTAG-to-SWD
+Info : 123 41 adi_v5_swd.c:370 swd_connect_single(): SWD DPIDR 0x6ba02477
+Debug: 124 41 arm_adi_v5.c:679 dap_dp_init(): stm32h7x.dap
+Debug: 125 41 arm_adi_v5.c:711 dap_dp_init(): DAP: wait CDBGPWRUPACK
+Debug: 126 41 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x20000000, value 0x20000000
+Debug: 127 41 arm_adi_v5.c:719 dap_dp_init(): DAP: wait CSYSPWRUPACK
+Debug: 128 41 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x80000000, value 0x80000000
+Debug: 129 41 cmsis_dap.c:808 cmsis_dap_swd_write_from_queue(): refusing to enable sticky overrun detection
+Debug: 130 42 openocd.c:151 handle_init_command(): Examining targets...
+Debug: 131 42 target.c:1843 target_call_event_callbacks(): target event 19 (examine-start) for core stm32h7x.ap2
+Debug: 132 42 arm_adi_v5.c:1095 dap_get_ap(): refcount AP#0x2 get 1
+Debug: 133 42 arm_adi_v5.c:825 mem_ap_init(): MEM_AP Packed Transfers: disabled
+Debug: 134 42 arm_adi_v5.c:836 mem_ap_init(): MEM_AP CFG: large data 0, long address 0, big-endian 0
+Debug: 135 42 target.c:1843 target_call_event_callbacks(): target event 21 (examine-end) for core stm32h7x.ap2
+Debug: 136 42 target.c:1843 target_call_event_callbacks(): target event 19 (examine-start) for core stm32h7x.cpu0
+Debug: 137 42 arm_adi_v5.c:1095 dap_get_ap(): refcount AP#0x0 get 1
+Debug: 138 43 arm_adi_v5.c:825 mem_ap_init(): MEM_AP Packed Transfers: enabled
+Debug: 139 43 arm_adi_v5.c:836 mem_ap_init(): MEM_AP CFG: large data 0, long address 0, big-endian 0
+Debug: 140 43 target.c:2628 target_read_u32(): address: 0xe000ed00, value: 0x411fc271
+Info : 141 43 cortex_m.c:2369 cortex_m_examine(): [stm32h7x.cpu0] Cortex-M7 r1p1 processor detected
+Debug: 142 43 cortex_m.c:2384 cortex_m_examine(): [stm32h7x.cpu0] cpuid: 0x411fc271
+Debug: 143 43 target.c:2628 target_read_u32(): address: 0xe000ef40, value: 0x10110221
+Debug: 144 44 target.c:2628 target_read_u32(): address: 0xe000ef44, value: 0x12000011
+Debug: 145 44 cortex_m.c:2404 cortex_m_examine(): [stm32h7x.cpu0] Cortex-M7 floating point feature FPv5_DP found
+Debug: 146 44 target.c:2628 target_read_u32(): address: 0xe000edf0, value: 0x03010001
+Debug: 147 44 cortex_m.c:2441 cortex_m_examine(): [stm32h7x.cpu0] reset happened some time ago, ignore
+Debug: 148 44 target.c:2716 target_write_u32(): address: 0xe000edfc, value: 0x01000000
+Debug: 149 45 target.c:2628 target_read_u32(): address: 0xe0002000, value: 0x10000081
+Debug: 150 45 target.c:2716 target_write_u32(): address: 0xe0002008, value: 0x00000000
+Debug: 151 45 target.c:2716 target_write_u32(): address: 0xe000200c, value: 0x00000000
+Debug: 152 45 target.c:2716 target_write_u32(): address: 0xe0002010, value: 0x00000000
+Debug: 153 45 target.c:2716 target_write_u32(): address: 0xe0002014, value: 0x00000000
+Debug: 154 45 target.c:2716 target_write_u32(): address: 0xe0002018, value: 0x00000000
+Debug: 155 46 target.c:2716 target_write_u32(): address: 0xe000201c, value: 0x00000000
+Debug: 156 46 target.c:2716 target_write_u32(): address: 0xe0002020, value: 0x00000000
+Debug: 157 46 target.c:2716 target_write_u32(): address: 0xe0002024, value: 0x00000000
+Debug: 158 46 cortex_m.c:2488 cortex_m_examine(): [stm32h7x.cpu0] FPB fpcr 0x10000081, numcode 8, numlit 0
+Debug: 159 46 target.c:2628 target_read_u32(): address: 0xe0001000, value: 0x40000000
+Debug: 160 46 cortex_m.c:2187 cortex_m_dwt_setup(): [stm32h7x.cpu0] DWT_CTRL: 0x40000000
+Debug: 161 47 target.c:2628 target_read_u32(): address: 0xe0001fbc, value: 0x00000000
+Debug: 162 47 cortex_m.c:2194 cortex_m_dwt_setup(): [stm32h7x.cpu0] DWT_DEVARCH: 0x0
+Debug: 163 47 target.c:2716 target_write_u32(): address: 0xe0001028, value: 0x00000000
+Debug: 164 47 target.c:2716 target_write_u32(): address: 0xe0001038, value: 0x00000000
+Debug: 165 47 target.c:2716 target_write_u32(): address: 0xe0001048, value: 0x00000000
+Debug: 166 47 target.c:2716 target_write_u32(): address: 0xe0001058, value: 0x00000000
+Debug: 167 48 cortex_m.c:2241 cortex_m_dwt_setup(): [stm32h7x.cpu0] DWT dwtcr 0x40000000, comp 4, watch/trigger
+Info : 168 48 cortex_m.c:2498 cortex_m_examine(): [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Debug: 169 48 target.c:1843 target_call_event_callbacks(): target event 21 (examine-end) for core stm32h7x.cpu0
+Debug: 170 48 target.c:5099 target_handle_event(): target(1): stm32h7x.cpu0 (cortex_m) event: 21 (examine-end) action: 
+	# Enable D3 and D1 DBG clocks
+	# DBGMCU_CR |= D3DBGCKEN | D1DBGCKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00600000 0
+
+	# Enable debug during low power modes (uses more power)
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D1 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000007 0
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D2 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000038 0
+
+	# Stop watchdog counters during halt
+	# DBGMCU_APB3FZ1 |= WWDG1
+	stm32h7x_dbgmcu_mmw 0x034 0x00000040 0
+	# DBGMCU_APB1LFZ1 |= WWDG2
+	stm32h7x_dbgmcu_mmw 0x03C 0x00000800 0
+	# DBGMCU_APB4FZ1 |= WDGLSD1 | WDGLSD2
+	stm32h7x_dbgmcu_mmw 0x054 0x000C0000 0
+
+	# Enable clock for tracing
+	# DBGMCU_CR |= TRACECLKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00100000 0
+
+	# RM0399 (id 0x450) M7+M4 with SWO Funnel
+	# RM0433 (id 0x450) M7 with SWO Funnel
+	# RM0455 (id 0x480) M7 without SWO Funnel
+	# RM0468 (id 0x483) M7 without SWO Funnel
+	# Enable CM7 and CM4 slave ports in SWO trace Funnel
+	# Works ok also on devices single core and without SWO funnel
+	# Hack, use stm32h7x_dbgmcu_mmw with big offset to control SWTF
+	# SWTF_CTRL |= ENS0 | ENS1
+	stm32h7x_dbgmcu_mmw 0x3000 0x00000003 0
+
+Debug: 171 48 command.c:155 script_debug(): command - transport select
+Debug: 172 48 command.c:155 script_debug(): command - target current
+Debug: 173 48 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 174 48 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 175 48 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340092
+Debug: 176 48 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 177 48 command.c:155 script_debug(): command - transport select
+Debug: 178 48 command.c:155 script_debug(): command - target current
+Debug: 179 48 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 180 48 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 181 49 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 182 49 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 183 49 command.c:155 script_debug(): command - transport select
+Debug: 184 49 command.c:155 script_debug(): command - target current
+Debug: 185 49 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 186 49 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 187 49 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 188 49 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 189 49 command.c:155 script_debug(): command - transport select
+Debug: 190 49 command.c:155 script_debug(): command - target current
+Debug: 191 49 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018036 32 1
+Debug: 192 49 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1034; size 4; count 1
+Debug: 193 50 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018036 64
+Debug: 194 50 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1034; size 4; count 1
+Debug: 195 50 command.c:155 script_debug(): command - transport select
+Debug: 196 50 command.c:155 script_debug(): command - target current
+Debug: 197 50 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018044 32 1
+Debug: 198 50 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e103c; size 4; count 1
+Debug: 199 50 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018044 2048
+Debug: 200 50 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e103c; size 4; count 1
+Debug: 201 51 command.c:155 script_debug(): command - transport select
+Debug: 202 51 command.c:155 script_debug(): command - target current
+Debug: 203 51 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018068 32 1
+Debug: 204 51 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1054; size 4; count 1
+Debug: 205 51 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018068 786432
+Debug: 206 51 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1054; size 4; count 1
+Debug: 207 51 command.c:155 script_debug(): command - transport select
+Debug: 208 51 command.c:155 script_debug(): command - target current
+Debug: 209 51 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 210 51 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 211 52 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 212 52 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 213 52 command.c:155 script_debug(): command - transport select
+Debug: 214 52 command.c:155 script_debug(): command - target current
+Debug: 215 52 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759030272 32 1
+Debug: 216 52 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e4000; size 4; count 1
+Debug: 217 52 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759030272 771
+Debug: 218 52 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e4000; size 4; count 1
+Debug: 219 52 command.c:155 script_debug(): command - flash init
+Debug: 220 52 tcl.c:1375 handle_flash_init_command(): Initializing flash devices...
+Debug: 221 52 command.c:155 script_debug(): command - nand init
+Debug: 222 52 tcl.c:487 handle_nand_init_command(): Initializing NAND devices...
+Debug: 223 52 command.c:155 script_debug(): command - pld init
+Debug: 224 52 pld.c:194 handle_pld_init_command(): Initializing PLDs...
+Debug: 225 52 command.c:155 script_debug(): command - tpiu init
+Info : 226 52 gdb_server.c:3825 gdb_target_add_one(): gdb port disabled
+Info : 227 52 gdb_server.c:3791 gdb_target_start(): starting gdb server for stm32h7x.cpu0 on 3333
+Info : 228 52 server.c:297 add_service(): Listening on port 3333 for gdb connections
+Debug: 229 52 command.c:155 script_debug(): command - reset init
+Debug: 230 52 target.c:1862 target_call_reset_callbacks(): target reset 3 (init)
+Debug: 231 52 target.c:1862 target_call_reset_callbacks(): target reset 3 (init)
+Debug: 232 53 command.c:155 script_debug(): command - target names
+Debug: 233 53 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-start
+Debug: 234 53 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-start
+Debug: 235 53 command.c:155 script_debug(): command - transport select
+Debug: 236 53 command.c:155 script_debug(): command - transport select
+Debug: 237 53 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event examine-start
+Debug: 238 53 command.c:155 script_debug(): command - stm32h7x.ap2 arp_examine allow-defer
+Debug: 239 53 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event examine-end
+Debug: 240 53 command.c:155 script_debug(): command - transport select
+Debug: 241 53 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event examine-start
+Debug: 242 53 command.c:155 script_debug(): command - stm32h7x.cpu0 arp_examine allow-defer
+Debug: 243 53 arm_adi_v5.c:825 mem_ap_init(): MEM_AP Packed Transfers: enabled
+Debug: 244 53 arm_adi_v5.c:836 mem_ap_init(): MEM_AP CFG: large data 0, long address 0, big-endian 0
+Debug: 245 53 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event examine-end
+Debug: 246 53 target.c:5099 target_handle_event(): target(1): stm32h7x.cpu0 (cortex_m) event: 21 (examine-end) action: 
+	# Enable D3 and D1 DBG clocks
+	# DBGMCU_CR |= D3DBGCKEN | D1DBGCKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00600000 0
+
+	# Enable debug during low power modes (uses more power)
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D1 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000007 0
+	# DBGMCU_CR |= DBG_STANDBY | DBG_STOP | DBG_SLEEP D2 Domain
+	stm32h7x_dbgmcu_mmw 0x004 0x00000038 0
+
+	# Stop watchdog counters during halt
+	# DBGMCU_APB3FZ1 |= WWDG1
+	stm32h7x_dbgmcu_mmw 0x034 0x00000040 0
+	# DBGMCU_APB1LFZ1 |= WWDG2
+	stm32h7x_dbgmcu_mmw 0x03C 0x00000800 0
+	# DBGMCU_APB4FZ1 |= WDGLSD1 | WDGLSD2
+	stm32h7x_dbgmcu_mmw 0x054 0x000C0000 0
+
+	# Enable clock for tracing
+	# DBGMCU_CR |= TRACECLKEN
+	stm32h7x_dbgmcu_mmw 0x004 0x00100000 0
+
+	# RM0399 (id 0x450) M7+M4 with SWO Funnel
+	# RM0433 (id 0x450) M7 with SWO Funnel
+	# RM0455 (id 0x480) M7 without SWO Funnel
+	# RM0468 (id 0x483) M7 without SWO Funnel
+	# Enable CM7 and CM4 slave ports in SWO trace Funnel
+	# Works ok also on devices single core and without SWO funnel
+	# Hack, use stm32h7x_dbgmcu_mmw with big offset to control SWTF
+	# SWTF_CTRL |= ENS0 | ENS1
+	stm32h7x_dbgmcu_mmw 0x3000 0x00000003 0
+
+Debug: 247 53 command.c:155 script_debug(): command - transport select
+Debug: 248 53 command.c:155 script_debug(): command - target current
+Debug: 249 53 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 250 53 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 251 54 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 252 54 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 253 54 command.c:155 script_debug(): command - transport select
+Debug: 254 54 command.c:155 script_debug(): command - target current
+Debug: 255 54 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 256 54 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 257 54 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 258 54 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 259 54 command.c:155 script_debug(): command - transport select
+Debug: 260 54 command.c:155 script_debug(): command - target current
+Debug: 261 54 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 262 54 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 263 55 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 264 55 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 265 55 command.c:155 script_debug(): command - transport select
+Debug: 266 55 command.c:155 script_debug(): command - target current
+Debug: 267 55 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018036 32 1
+Debug: 268 55 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1034; size 4; count 1
+Debug: 269 55 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018036 64
+Debug: 270 55 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1034; size 4; count 1
+Debug: 271 56 command.c:155 script_debug(): command - transport select
+Debug: 272 56 command.c:155 script_debug(): command - target current
+Debug: 273 56 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018044 32 1
+Debug: 274 56 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e103c; size 4; count 1
+Debug: 275 56 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018044 2048
+Debug: 276 56 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e103c; size 4; count 1
+Debug: 277 56 command.c:155 script_debug(): command - transport select
+Debug: 278 56 command.c:155 script_debug(): command - target current
+Debug: 279 56 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759018068 32 1
+Debug: 280 56 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1054; size 4; count 1
+Debug: 281 56 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759018068 786432
+Debug: 282 56 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1054; size 4; count 1
+Debug: 283 57 command.c:155 script_debug(): command - transport select
+Debug: 284 57 command.c:155 script_debug(): command - target current
+Debug: 285 57 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759017988 32 1
+Debug: 286 57 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e1004; size 4; count 1
+Debug: 287 57 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759017988 7340095
+Debug: 288 57 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e1004; size 4; count 1
+Debug: 289 57 command.c:155 script_debug(): command - transport select
+Debug: 290 57 command.c:155 script_debug(): command - target current
+Debug: 291 57 command.c:155 script_debug(): command - stm32h7x.ap2 read_memory 3759030272 32 1
+Debug: 292 57 mem_ap.c:241 mem_ap_read_memory(): Reading memory at physical address 0xe00e4000; size 4; count 1
+Debug: 293 57 command.c:155 script_debug(): command - stm32h7x.ap2 mww 3759030272 771
+Debug: 294 57 mem_ap.c:256 mem_ap_write_memory(): Writing memory at physical address 0xe00e4000; size 4; count 1
+Debug: 295 58 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-assert-pre
+Debug: 296 58 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-assert-pre
+Debug: 297 58 command.c:155 script_debug(): command - transport select
+Debug: 298 58 command.c:155 script_debug(): command - stm32h7x.ap2 arp_reset assert 1
+Debug: 299 58 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 300 58 mem_ap.c:130 mem_ap_assert_reset(): mem_ap_assert_reset
+Debug: 301 58 command.c:155 script_debug(): command - transport select
+Debug: 302 58 command.c:155 script_debug(): command - stm32h7x.cpu0 arp_reset assert 1
+Debug: 303 58 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 304 58 cortex_m.c:1401 cortex_m_assert_reset(): [stm32h7x.cpu0] target->state: unknown, examined
+Debug: 305 58 cortex_m.c:1516 cortex_m_assert_reset(): [stm32h7x.cpu0] Using Cortex-M SYSRESETREQ
+Debug: 306 59 arm_adi_v5.c:754 dap_dp_init_or_reconnect(): stm32h7x.dap
+Debug: 307 59 arm_adi_v5.c:679 dap_dp_init(): stm32h7x.dap
+Debug: 308 59 arm_adi_v5.c:711 dap_dp_init(): DAP: wait CDBGPWRUPACK
+Debug: 309 59 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x20000000, value 0x20000000
+Debug: 310 59 arm_adi_v5.c:719 dap_dp_init(): DAP: wait CSYSPWRUPACK
+Debug: 311 59 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x80000000, value 0x80000000
+Debug: 312 59 cmsis_dap.c:808 cmsis_dap_swd_write_from_queue(): refusing to enable sticky overrun detection
+Debug: 313 60 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 4 FAULT
+Debug: 314 111 cortex_m.c:986 cortex_m_halt(): [stm32h7x.cpu0] target->state: reset
+Debug: 315 111 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-assert-post
+Debug: 316 111 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-assert-post
+Debug: 317 111 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-deassert-pre
+Debug: 318 111 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-deassert-pre
+Debug: 319 111 command.c:155 script_debug(): command - transport select
+Debug: 320 111 command.c:155 script_debug(): command - stm32h7x.ap2 arp_reset deassert 1
+Debug: 321 111 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 322 111 target.c:1843 target_call_event_callbacks(): target event 0 (gdb-halt) for core stm32h7x.ap2
+Debug: 323 111 target.c:1843 target_call_event_callbacks(): target event 1 (halted) for core stm32h7x.ap2
+Debug: 324 111 mem_ap.c:83 mem_ap_arch_state(): mem_ap_arch_state
+Debug: 325 111 mem_ap.c:166 mem_ap_deassert_reset(): mem_ap_deassert_reset
+Debug: 326 111 command.c:155 script_debug(): command - transport select
+Debug: 327 111 command.c:155 script_debug(): command - stm32h7x.cpu0 arp_reset deassert 1
+Debug: 328 111 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 329 111 cortex_m.c:1569 cortex_m_deassert_reset(): [stm32h7x.cpu0] target->state: reset, examined
+Debug: 330 111 core.c:640 adapter_system_reset(): SRST line released
+Debug: 331 212 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-deassert-post
+Debug: 332 212 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-deassert-post
+Debug: 333 212 command.c:155 script_debug(): command - transport select
+Debug: 334 212 command.c:155 script_debug(): command - stm32h7x.ap2 was_examined
+Debug: 335 212 command.c:155 script_debug(): command - stm32h7x.ap2 arp_waitstate halted 1000
+Debug: 336 212 command.c:155 script_debug(): command - stm32h7x.ap2 curstate
+Debug: 337 212 command.c:155 script_debug(): command - transport select
+Debug: 338 212 command.c:155 script_debug(): command - stm32h7x.cpu0 was_examined
+Debug: 339 212 command.c:155 script_debug(): command - stm32h7x.cpu0 arp_waitstate halted 1000
+Debug: 340 212 cmsis_dap.c:1100 cmsis_dap_swd_switch_seq(): JTAG-to-SWD
+Info : 341 212 adi_v5_swd.c:370 swd_connect_single(): SWD DPIDR 0x6ba02477
+Debug: 342 213 arm_adi_v5.c:679 dap_dp_init(): stm32h7x.dap
+Debug: 343 213 arm_adi_v5.c:711 dap_dp_init(): DAP: wait CDBGPWRUPACK
+Debug: 344 213 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x20000000, value 0x20000000
+Debug: 345 213 arm_adi_v5.c:719 dap_dp_init(): DAP: wait CSYSPWRUPACK
+Debug: 346 213 arm_adi_v5.h:638 dap_dp_poll_register(): DAP: poll 4, mask 0x80000000, value 0x80000000
+Debug: 347 213 cmsis_dap.c:808 cmsis_dap_swd_write_from_queue(): refusing to enable sticky overrun detection
+Debug: 348 214 target.c:3286 target_wait_state(): waiting for target halted...
+Debug: 349 214 cortex_m.c:921 cortex_m_poll(): [stm32h7x.cpu0] Exit from reset with dcb_dhcsr 0x30003
+Debug: 350 214 cortex_m.c:588 cortex_m_endreset_event(): [stm32h7x.cpu0] DCB_DEMCR = 0x01000501
+Debug: 351 214 target.c:2716 target_write_u32(): address: 0xe0002000, value: 0x00000003
+Debug: 352 215 target.c:2628 target_read_u32(): address: 0xe0002000, value: 0x10000081
+Debug: 353 215 target.c:2716 target_write_u32(): address: 0xe0002008, value: 0x00000000
+Debug: 354 215 target.c:2716 target_write_u32(): address: 0xe000200c, value: 0x00000000
+Debug: 355 216 target.c:2716 target_write_u32(): address: 0xe0002010, value: 0x00000000
+Debug: 356 216 target.c:2716 target_write_u32(): address: 0xe0002014, value: 0x00000000
+Debug: 357 216 target.c:2716 target_write_u32(): address: 0xe0002018, value: 0x00000000
+Debug: 358 216 target.c:2716 target_write_u32(): address: 0xe000201c, value: 0x00000000
+Debug: 359 216 target.c:2716 target_write_u32(): address: 0xe0002020, value: 0x00000000
+Debug: 360 217 target.c:2716 target_write_u32(): address: 0xe0002024, value: 0x00000000
+Debug: 361 217 target.c:2716 target_write_u32(): address: 0xe0001020, value: 0x00000000
+Debug: 362 217 target.c:2716 target_write_u32(): address: 0xe0001024, value: 0x00000000
+Debug: 363 217 target.c:2716 target_write_u32(): address: 0xe0001028, value: 0x00000000
+Debug: 364 217 target.c:2716 target_write_u32(): address: 0xe0001030, value: 0x00000000
+Debug: 365 218 target.c:2716 target_write_u32(): address: 0xe0001034, value: 0x00000000
+Debug: 366 218 target.c:2716 target_write_u32(): address: 0xe0001038, value: 0x00000000
+Debug: 367 218 target.c:2716 target_write_u32(): address: 0xe0001040, value: 0x00000000
+Debug: 368 218 target.c:2716 target_write_u32(): address: 0xe0001044, value: 0x00000000
+Debug: 369 218 target.c:2716 target_write_u32(): address: 0xe0001048, value: 0x00000000
+Debug: 370 219 target.c:2716 target_write_u32(): address: 0xe0001050, value: 0x00000000
+Debug: 371 219 target.c:2716 target_write_u32(): address: 0xe0001054, value: 0x00000000
+Debug: 372 219 target.c:2716 target_write_u32(): address: 0xe0001058, value: 0x00000000
+Debug: 373 220 cortex_m.c:785 cortex_m_debug_entry(): [stm32h7x.cpu0]  
+Debug: 374 220 cortex_m.c:526 cortex_m_clear_halt(): [stm32h7x.cpu0] NVIC_DFSR 0x9
+Debug: 375 234 cortex_m.c:328 cortex_m_fast_read_all_regs(): [stm32h7x.cpu0] read 53 32-bit registers
+Debug: 376 234 cortex_m.c:858 cortex_m_debug_entry(): [stm32h7x.cpu0] entered debug state in core mode: Thread at PC 0x8001f84, cpu in Non-Secure state, target->state: halted
+Debug: 377 234 target.c:1843 target_call_event_callbacks(): target event 0 (gdb-halt) for core stm32h7x.cpu0
+Debug: 378 234 target.c:1843 target_call_event_callbacks(): target event 1 (halted) for core stm32h7x.cpu0
+User : 379 234 armv7m.c:738 armv7m_arch_state(): [stm32h7x.cpu0] halted due to debug-request, current mode: Thread 
+xPSR: 0x01000000 pc: 0x08001f84 msp: 0x24007480
+Debug: 380 234 command.c:155 script_debug(): command - stm32h7x.cpu0 curstate
+Debug: 381 234 command.c:155 script_debug(): command - transport select
+Debug: 382 234 command.c:155 script_debug(): command - stm32h7x.ap2 was_examined
+Debug: 383 234 command.c:155 script_debug(): command - stm32h7x.ap2 arp_waitstate halted 5000
+Debug: 384 234 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-init
+Debug: 385 234 command.c:155 script_debug(): command - transport select
+Debug: 386 234 command.c:155 script_debug(): command - stm32h7x.cpu0 was_examined
+Debug: 387 234 command.c:155 script_debug(): command - stm32h7x.cpu0 arp_waitstate halted 5000
+Debug: 388 235 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-init
+Debug: 389 235 target.c:5099 target_handle_event(): target(1): stm32h7x.cpu0 (cortex_m) event: 15 (reset-init) action: 
+    adapter speed 1800
+    qspi_init
+
+Debug: 390 235 command.c:155 script_debug(): command - adapter speed 1800
+Debug: 391 235 adapter.c:251 adapter_config_khz(): handle adapter khz
+Debug: 392 235 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 393 235 adapter.c:219 adapter_khz_to_speed(): have adapter set up
+Debug: 394 235 adapter.c:215 adapter_khz_to_speed(): convert khz to adapter specific speed value
+Debug: 395 235 adapter.c:219 adapter_khz_to_speed(): have adapter set up
+Debug: 396 235 command.c:155 script_debug(): command - read_memory 0x580244E0 32 1
+Debug: 397 235 command.c:155 script_debug(): command - mww 0x580244E0 26
+Debug: 398 236 command.c:155 script_debug(): command - read_memory 0x580244E0 32 1
+Debug: 399 236 command.c:155 script_debug(): command - read_memory 0x5802444C 32 1
+Debug: 400 236 command.c:155 script_debug(): command - mww 0x5802444C 0
+Debug: 401 237 command.c:155 script_debug(): command - read_memory 0x580244D4 32 1
+Debug: 402 237 command.c:155 script_debug(): command - mww 0x580244D4 16384
+Debug: 403 237 command.c:155 script_debug(): command - read_memory 0x580244D4 32 1
+Debug: 404 237 command.c:155 script_debug(): command - read_memory 0x5802447C 32 1
+Debug: 405 238 command.c:155 script_debug(): command - mww 0x5802447C 16384
+Debug: 406 238 command.c:155 script_debug(): command - read_memory 0x5802447C 32 1
+Debug: 407 238 command.c:155 script_debug(): command - mww 0x5802447C 0
+Debug: 408 238 command.c:155 script_debug(): command - read_memory 0x58020400 32 1
+Debug: 409 239 command.c:155 script_debug(): command - mww 0x58020400 4293918383
+Debug: 410 239 command.c:155 script_debug(): command - read_memory 0x58020408 32 1
+Debug: 411 239 command.c:155 script_debug(): command - mww 0x58020408 3145968
+Debug: 412 240 command.c:155 script_debug(): command - read_memory 0x5802040C 32 1
+Debug: 413 240 command.c:155 script_debug(): command - mww 0x5802040C 1048832
+Debug: 414 240 command.c:155 script_debug(): command - read_memory 0x58020420 32 1
+Debug: 415 240 command.c:155 script_debug(): command - mww 0x58020420 2304
+Debug: 416 241 command.c:155 script_debug(): command - read_memory 0x58020424 32 1
+Debug: 417 241 command.c:155 script_debug(): command - mww 0x58020424 2304
+Debug: 418 241 command.c:155 script_debug(): command - read_memory 0x58020C00 32 1
+Debug: 419 241 command.c:155 script_debug(): command - mww 0x58020C00 4206886911
+Debug: 420 242 command.c:155 script_debug(): command - read_memory 0x58020C08 32 1
+Debug: 421 242 command.c:155 script_debug(): command - mww 0x58020C08 264241152
+Debug: 422 242 command.c:155 script_debug(): command - read_memory 0x58020C0C 32 1
+Debug: 423 242 command.c:155 script_debug(): command - mww 0x58020C0C 67108864
+Debug: 424 243 command.c:155 script_debug(): command - read_memory 0x58020C24 32 1
+Debug: 425 243 command.c:155 script_debug(): command - mww 0x58020C24 10063872
+Debug: 426 243 command.c:155 script_debug(): command - read_memory 0x58021000 32 1
+Debug: 427 244 command.c:155 script_debug(): command - mww 0x58021000 4294967279
+Debug: 428 244 command.c:155 script_debug(): command - read_memory 0x58021008 32 1
+Debug: 429 244 command.c:155 script_debug(): command - mww 0x58021008 48
+Debug: 430 244 command.c:155 script_debug(): command - read_memory 0x5802100C 32 1
+Debug: 431 245 command.c:155 script_debug(): command - mww 0x5802100C 16
+Debug: 432 245 command.c:155 script_debug(): command - read_memory 0x58021020 32 1
+Debug: 433 245 command.c:155 script_debug(): command - mww 0x58021020 2304
+Debug: 434 245 command.c:155 script_debug(): command - mww 0x52005000 0x02400018
+Debug: 435 246 command.c:155 script_debug(): command - mww 0x52005004 0x00170200
+Debug: 436 246 command.c:155 script_debug(): command - read_memory 0x52005000 32 1
+Debug: 437 246 command.c:155 script_debug(): command - mww 0x52005000 37748761
+Debug: 438 247 command.c:155 script_debug(): command - stm32h7x.ap2 invoke-event reset-end
+Debug: 439 247 command.c:155 script_debug(): command - stm32h7x.cpu0 invoke-event reset-end
+Debug: 440 247 command.c:155 script_debug(): command - echo === qspi_init done, probing ===
+User : 441 247 command.c:685 handle_echo(): === qspi_init done, probing ===
+Debug: 442 247 command.c:155 script_debug(): command - flash probe 1
+Debug: 443 247 target.c:2628 target_read_u32(): address: 0x52005000, value: 0x02400019
+Debug: 444 247 target.c:2716 target_write_u32(): address: 0x52005000, value: 0x0240001b
+Debug: 445 248 target.c:2628 target_read_u32(): address: 0x52005020, value: 0x00000000
+Debug: 446 248 target.c:2716 target_write_u32(): address: 0x52005024, value: 0x00000002
+Debug: 447 248 target.c:2716 target_write_u32(): address: 0x5200501c, value: 0xaef1510e
+Debug: 448 249 target.c:2628 target_read_u32(): address: 0x5200501c, value: 0xaef1510e
+Debug: 449 249 target.c:2716 target_write_u32(): address: 0x5200501c, value: 0x00000000
+Debug: 450 249 stmqspi.c:2110 stmqspi_probe(): QSPI_ABR register present
+Debug: 451 249 target.c:2628 target_read_u32(): address: 0x52005000, value: 0x02400019
+Debug: 452 249 target.c:2628 target_read_u32(): address: 0x52005014, value: 0x00000000
+Debug: 453 249 stmqspi.c:2167 stmqspi_probe(): QSPI at 0x90000000, io_base at 0x52005000, QSPI_CR 0x02400019, QSPI_CCR 0x00000000, 1-byte addr
+Debug: 454 250 target.c:2628 target_read_u32(): address: 0x52005000, value: 0x02400019
+Debug: 455 250 target.c:2716 target_write_u32(): address: 0x52005000, value: 0x0240001b
+Debug: 456 250 target.c:2628 target_read_u32(): address: 0x52005000, value: 0x02400019
+Debug: 457 250 target.c:2716 target_write_u32(): address: 0x52005000, value: 0x0240001b
+Debug: 458 251 target.c:2628 target_read_u32(): address: 0x52005008, value: 0x00000004
+Debug: 459 251 target.c:2716 target_write_u32(): address: 0x5200500c, value: 0x00000002
+Debug: 460 251 target.c:2716 target_write_u32(): address: 0x52005010, value: 0x00000001
+Debug: 461 251 target.c:2716 target_write_u32(): address: 0x52005014, value: 0x04000005
+Debug: 462 252 target.c:2628 target_read_u32(): address: 0x52005008, value: 0x00000020
+Debug: 463 253 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 3 WAIT
+Debug: 464 253 cmsis_dap.c:1100 cmsis_dap_swd_switch_seq(): JTAG-to-SWD
+Info : 465 253 adi_v5_swd.c:370 swd_connect_single(): SWD DPIDR 0x6ba02477
+Debug: 466 254 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 467 265 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 468 276 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 469 287 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 470 298 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 471 309 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 472 320 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 473 331 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 474 342 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 475 353 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 476 364 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 477 375 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 478 386 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 479 397 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 480 408 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 481 419 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 482 430 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 483 441 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 484 452 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 485 463 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 486 474 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 487 485 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 488 496 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 489 507 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 490 518 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 491 529 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 492 540 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 493 551 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 494 562 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 495 573 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 496 584 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 497 595 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 498 606 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 499 617 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 500 628 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 501 639 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 502 650 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 503 661 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 504 672 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 505 683 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 506 694 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 507 705 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 508 716 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 509 727 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 510 738 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 511 749 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Warn : 512 759 adi_v5_swd.c:423 swd_connect(): Connecting DP: stalled AP operation, issuing ABORT
+Debug: 513 760 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 0 WAIT
+Error: 514 760 arm_adi_v5.c:574 mem_ap_read(): Failed to read memory and, additionally, failed to find out where
+Debug: 515 760 target.c:2679 target_read_u8(): address: 0x52005020 failed
+Debug: 516 760 stmqspi.c:2189 stmqspi_probe(): id1 0x000000, id2 0x000000
+Debug: 517 760 target.c:2716 target_write_u32(): address: 0x52005018, value: 0x00000000
+Debug: 518 760 cmsis_dap.c:1100 cmsis_dap_swd_switch_seq(): JTAG-to-SWD
+Info : 519 760 adi_v5_swd.c:370 swd_connect_single(): SWD DPIDR 0x6ba02477
+Debug: 520 761 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 521 772 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 522 783 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 523 794 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 524 805 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 525 816 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 526 827 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 527 838 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 528 849 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 529 860 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 530 871 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 531 882 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 532 893 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 533 904 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 534 915 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 535 926 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 536 937 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 537 948 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 538 959 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 539 970 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 540 981 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 541 992 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 542 1003 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 543 1014 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 544 1025 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 545 1036 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 546 1047 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 547 1058 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 548 1069 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 549 1080 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 550 1091 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 551 1102 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 552 1113 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 553 1124 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 554 1135 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 555 1146 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 556 1157 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 557 1168 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 558 1179 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 559 1190 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 560 1201 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 561 1212 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 562 1223 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 563 1234 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 564 1245 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 565 1256 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Warn : 566 1266 adi_v5_swd.c:423 swd_connect(): Connecting DP: stalled AP operation, issuing ABORT
+Debug: 567 1267 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 0 WAIT
+Debug: 568 1267 cmsis_dap.c:1100 cmsis_dap_swd_switch_seq(): JTAG-to-SWD
+Info : 569 1267 adi_v5_swd.c:370 swd_connect_single(): SWD DPIDR 0x6ba02477
+Debug: 570 1268 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 571 1279 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 572 1290 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 573 1301 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 574 1312 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 575 1323 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 576 1334 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 577 1345 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 578 1356 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 579 1367 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 580 1378 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 581 1389 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 582 1400 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 583 1411 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 584 1422 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 585 1433 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 586 1444 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 587 1455 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 588 1466 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 589 1477 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 590 1488 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 591 1499 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 592 1510 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 593 1521 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 594 1532 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 595 1543 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 596 1554 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 597 1565 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 598 1576 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 599 1587 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 600 1598 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 601 1609 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 602 1620 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 603 1631 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 604 1642 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 605 1653 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 606 1664 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 607 1675 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 608 1686 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 609 1697 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 610 1708 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 611 1719 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 612 1730 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 613 1741 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 614 1752 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Debug: 615 1763 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 1 WAIT
+Warn : 616 1773 adi_v5_swd.c:423 swd_connect(): Connecting DP: stalled AP operation, issuing ABORT
+Debug: 617 1774 cmsis_dap.c:872 cmsis_dap_swd_read_process(): SWD ack not OK @ 0 WAIT
+Error: 618 1774 arm_adi_v5.c:466 mem_ap_write(): Failed to write memory and, additionally, failed to find out where
+Debug: 619 1774 target.c:2723 target_write_u32(): failed: -5
+Debug: 620 1774 command.c:544 run_command(): Command 'flash probe' failed with error code -5
+User : 621 1774 command.c:608 command_run_line(): 
+Debug: 622 1774 mem_ap.c:71 mem_ap_deinit_target(): mem_ap_deinit_target
+Debug: 623 1774 arm_adi_v5.c:1120 dap_put_ap(): refcount AP#0x2 put 0
+Debug: 624 1774 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 625 1774 arm_adi_v5.c:1120 dap_put_ap(): refcount AP#0x0 put 0
+Debug: 626 1774 target.c:2199 target_free_all_working_areas_restore(): freeing all working areas
+Debug: 627 1775 cmsis_dap.c:1110 cmsis_dap_swd_switch_seq(): SWD-to-JTAG

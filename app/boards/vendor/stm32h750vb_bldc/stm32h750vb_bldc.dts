@@ -10,6 +10,7 @@
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include "stm32h750vb_bldc.dtsi"
 #include <zephyr/dt-bindings/timer/stm32-timer.h>
+#include <zephyr/dt-bindings/memory-attr/memory-attr-arm.h>
 / {
 	model = "VCC-GND Studio STM32H750VB";
 	compatible = "st,stm32h750vb";
@@ -25,7 +26,7 @@
 		zephyr,console = &usart1;
 		zephyr,shell-uart = &usart1;
 		zephyr,sram = &sram0;
-		zephyr,flash = &flash0;
+		//zephyr,flash = &flash0;
 		zephyr,flash = &w25q128jv;
 		//zephyr,flash-controller = &w25q128jv; // test this as well
 		zephyr,flash-controller = &quadspi;
@@ -133,7 +134,7 @@
     drv8334: drv8334@0 {
         compatible = "ti,drv8334";
         reg = <0>;
-        spi-max-frequency = <10000000>;
+        spi-max-frequency = <1000000>;
 
         /* Control GPIOs */
         nsleep-gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
@@ -157,6 +158,13 @@
 		//     reg = <0>;
 		//     spi-max-frequency = <10000000>;
 	// };
+};
+
+/* QSPI flash is memory-mapped for XIP: make the 16 MiB window
+ * readable, executable and cacheable instead of no-access. */
+&ext_memory {
+	reg = <0x90000000 DT_SIZE_M(16)>;
+	zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_FLASH) )>;
 };
 
 &flash0 {
@@ -185,7 +193,7 @@
 		compatible = "st,stm32-qspi-nor";
 		reg = <0>;
 		size = <DT_SIZE_M(128)>; /* 128 Mbits */
-		qspi-max-frequency = <80000000>;
+		qspi-max-frequency = <120000000>;
 		cs-high-time = <4>; /* >= 50 ns */
 		spi-bus-width = <4>;
 		jedec-id = [ ef 40 18  ];

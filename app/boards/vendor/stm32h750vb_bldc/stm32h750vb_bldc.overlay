@@ -1,0 +1,8 @@
+/ {
+	// AXI SRAM is used for the bootloader and application, so we can use RAM load mode for faster booting.
+	chosen {
+		zephyr,flash = &sram0;   /* code + rodata linked to AXI SRAM */
+		zephyr,sram = &sram0;    /* data in AXI SRAM too */
+		zephyr,code-partition = &slot0_partition;
+	};
+};

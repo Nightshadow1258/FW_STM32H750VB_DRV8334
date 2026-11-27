@@ -4,15 +4,19 @@
  */
 
 #include "adc_manager.h"
+#include <zephyr/linker/devicetree_regions.h>
+#include <zephyr/toolchain.h>
+
 
 #define ADC_VREF_MV 3300
 #define ADC_FULL_SCALE 65535 /* 16 bit resolution for STM32H7 ADC */
 #define ADC_BUFFER_SIZE 1
 
-/* 32-bit aligned array buffer to store 8 hardware measurements */
-static uint16_t adc1_dma_buffer[ADC_BUFFER_SIZE] __attribute__((aligned(32)));
-static uint16_t adc2_dma_buffer[ADC_BUFFER_SIZE] __attribute__((aligned(32)));
-static uint16_t adc3_dma_buffer[ADC_BUFFER_SIZE] __attribute__((aligned(32)));
+#define DMA_NOCACHE  Z_GENERIC_SECTION(LINKER_DT_NODE_REGION_NAME(DT_NODELABEL(sram3)))
+
+static uint16_t adc1_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
+static uint16_t adc2_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
+static uint16_t adc3_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
 
 volatile struct motor_currents_sample g_latest_currents = {0};
 volatile uint32_t g_adc_isr_count = 0;
@@ -249,11 +253,6 @@ int calibrate_current_offsets(void)
         /* Wait for next DMA write / Timer trigger cycle */
         k_busy_wait(50);
 
-        /* Invalidate D-Cache to ensure fresh values from RAM */
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adc1_dma_buffer, sizeof(adc1_dma_buffer));
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adc2_dma_buffer, sizeof(adc2_dma_buffer));
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adc3_dma_buffer, sizeof(adc3_dma_buffer));
-
         sum_a += adc1_dma_buffer[0];
         sum_b += adc2_dma_buffer[0];
         sum_c += adc3_dma_buffer[0];
@@ -308,9 +307,7 @@ static int cmd_read_dma_buffer(const struct shell *sh, size_t argc, char **argv)
 
     for (size_t a = 0; a < ARRAY_SIZE(adcs); a++)
     {
-        /* Invalidate D-Cache on STM32H7 for each DMA memory area before reading */
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adcs[a].buffer, adcs[a].size);
-
+        
         shell_print(sh, "==========================================");
         shell_print(sh, "      %s DMA CIRCULAR BUFFER (8x)       ", adcs[a].name);
         shell_print(sh, "==========================================");
@@ -735,10 +732,7 @@ int cmd_capture_adc_csv(const struct shell *sh, size_t argc, char **argv)
     {
         /* Wait for next DMA write / Timer trigger cycle */
         k_busy_wait(25);
-        /* Invalidate D-Cache to ensure fresh values from RAM */
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adc1_dma_buffer, sizeof(adc1_dma_buffer));
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adc2_dma_buffer, sizeof(adc2_dma_buffer));
-        SCB_InvalidateDCache_by_Addr((uint32_t *)adc3_dma_buffer, sizeof(adc3_dma_buffer));
+
 
         /* Print CSV row */
         shell_print(sh, "%u, %u, %u", adc1_dma_buffer[0], adc2_dma_buffer[0], adc3_dma_buffer[0]);

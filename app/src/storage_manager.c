@@ -9,10 +9,28 @@
 #include <zephyr/drivers/flash.h>
 #include <zephyr/fs/nvs.h>
 
+#include <zephyr/init.h>
+#include <stm32_ll_bus.h>
+
 #define STORAGE_NODE DT_ALIAS(storage_flash)
 
 static struct nvs_fs fs;
 static bool storage_ready = false;
+
+
+/*
+ * MCUboot leaves QUADSPI in memory-mapped mode (permanently BUSY).
+ * Reset the peripheral before the flash driver initializes, so
+ * HAL_QSPI_Init() starts from a clean state.
+ */
+static int qspi_reset_after_mcuboot(void)
+{
+	LL_AHB3_GRP1_ForceReset(LL_AHB3_GRP1_PERIPH_QSPI);
+	LL_AHB3_GRP1_ReleaseReset(LL_AHB3_GRP1_PERIPH_QSPI);
+	return 0;
+}
+
+SYS_INIT(qspi_reset_after_mcuboot, PRE_KERNEL_1, 0);
 
 int storage_init(void)
 {

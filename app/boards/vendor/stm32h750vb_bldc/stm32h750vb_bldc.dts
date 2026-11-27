@@ -167,6 +167,11 @@
 	zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_FLASH) )>;
 };
 
+/* SRAM3: non-cacheable, for DMA buffers (ADC now, Ethernet later) */
+&sram3 {
+	zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_RAM_NOCACHE) )>;
+};
+
 &flash0 {
         partitions {
                 compatible = "fixed-partitions";
@@ -196,6 +201,7 @@
 		qspi-max-frequency = <120000000>;
 		cs-high-time = <4>; /* >= 50 ns */
 		spi-bus-width = <4>;
+		writeoc = "PP_1_1_4";    /* W25Q128JV only supports Quad Input Page Program 0x32 (1-1-4) */
 		jedec-id = [ ef 40 18  ];
 		status = "okay";
 		/* Tell Zephyr to program the QE bit in Status Register 2 -> enables QSPI else only Singe Wire works*/

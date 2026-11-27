@@ -27,6 +27,10 @@
 #include <zephyr/irq.h>
 #include <stm32_ll_adc.h>
 
+#include <zephyr/devicetree.h>
+#include <zephyr/linker/devicetree_regions.h>
+#include <zephyr/toolchain.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif

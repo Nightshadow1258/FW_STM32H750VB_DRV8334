@@ -24,3 +24,26 @@ config APP_ENABLE_STM32_HAL
     select USE_STM32_HAL_TIM
     select USE_STM32_HAL_TIM_EX
     select USE_STM32_HAL_DMA
+
+config APP_AS5047P_CALIB
+    bool "AS5047P characterization capture"
+    help
+      On a rising edge of the meas_trigger GPIO, capture ABI and SPI
+      angle samples and dump them as CSV over the console. Used to
+      derive the linearization LUT stored with the "mps" shell commands.
+      Needs about 12 bytes of RAM per sample plus a 2 KiB thread stack.
+
+if APP_AS5047P_CALIB
+
+config APP_AS5047P_CALIB_SAMPLES
+    int "Number of samples per capture"
+    default 4096
+    range 1 8000
+
+config APP_AS5047P_CALIB_INTERVAL_US
+    int "Sample interval in microseconds"
+    default 2500
+    help
+      2500 us = 400 Hz sampling.
+
+endif # APP_AS5047P_CALIB

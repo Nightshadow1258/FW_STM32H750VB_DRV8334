@@ -16,12 +16,40 @@ project(app LANGUAGES C)
 # used when building MCUboot.
 test_sysbuild()
 
-target_sources(app PRIVATE 
+target_sources(app PRIVATE
     src/main.c
-    src/as5047p.c
-    src/drv8334.c
-    src/storage_manager.c
-    src/adc_manager.c
-    src/pwm_timer.c
-    src/foc_controller.c
+
+    # platform
+    src/platform/qspi_fixup.c
+
+    # config: persistent parameters
+    src/config/param_store.c
+    src/config/board_info.c
+    src/config/mps_calib.c
+
+    # sensors
+    src/sensors/as5047p.c
+    src/sensors/as5047p_abi.c
+    src/sensors/as5047p_shell.c
+    src/sensors/adc_manager.c
+    src/sensors/adc_shell.c
+
+    # motor
+    src/motor/pwm_timer.c
+    src/motor/pwm_timer_shell.c
+    src/motor/drv8334.c
+    src/motor/drv8334_shell.c
+    src/motor/foc_controller.c
+    src/motor/foc_shell.c
+)
+
+target_sources_ifdef(CONFIG_APP_AS5047P_CALIB app PRIVATE
+    src/sensors/as5047p_calib.c
+)
+
+target_include_directories(app PRIVATE
+    src/platform
+    src/config
+    src/sensors
+    src/motor
 )

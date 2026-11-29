@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "pwm_timer.h"
+#define OPEN_LOOP_MAX_AMP_PCT 30.0f /* Hard safety clamp for open-loop drive */
 
 struct open_loop_config {
     bool enabled;

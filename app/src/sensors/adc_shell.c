@@ -3,322 +3,37 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+/**
+ * @file Shell commands for ADC / current sense debugging.
+ */
+
+#include <stdlib.h>
+
+#include <zephyr/kernel.h>
+#include <zephyr/devicetree.h>
+#include <zephyr/shell/shell.h>
+
+#include <stm32h7xx_hal.h>
+
 #include "adc_manager.h"
-#include <zephyr/linker/devicetree_regions.h>
-#include <zephyr/toolchain.h>
-
-
-#define ADC_VREF_MV 3300
-#define ADC_FULL_SCALE 65535 /* 16 bit resolution for STM32H7 ADC */
-#define ADC_BUFFER_SIZE 1
-
-#define DMA_NOCACHE  Z_GENERIC_SECTION(LINKER_DT_NODE_REGION_NAME(DT_NODELABEL(sram3)))
-
-static uint16_t adc1_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
-static uint16_t adc2_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
-static uint16_t adc3_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
-
-volatile struct motor_currents_sample g_latest_currents = {0};
-volatile uint32_t g_adc_isr_count = 0;
-
-#define OFFSET_RAW_MIN 22837U /* ~1150 mV */
-#define OFFSET_RAW_MAX 42698U /* ~2150 mV */
-#define CALIBRATION_SAMPLES 64U
-
-static bool g_offsets_calibrated = false;
-
-PINCTRL_DT_DEFINE(DT_NODELABEL(adc1));
-static ADC_HandleTypeDef hadc1;
-static DMA_HandleTypeDef hdma_adc1;
-
-PINCTRL_DT_DEFINE(DT_NODELABEL(adc2));
-static ADC_HandleTypeDef hadc2;
-static DMA_HandleTypeDef hdma_adc2;
-
-PINCTRL_DT_DEFINE(DT_NODELABEL(adc3));
-static ADC_HandleTypeDef hadc3;
-static DMA_HandleTypeDef hdma_adc3;
-
-static inline uint32_t raw_to_mv(uint16_t raw)
-{
-    return ((uint32_t)raw * ADC_VREF_MV) / ADC_FULL_SCALE;
-}
-int manual_adc_dma_init(DMA_HandleTypeDef *hdma,
-                        ADC_HandleTypeDef *hadc,
-                        DMA_Stream_TypeDef *stream_instance,
-                        uint32_t request)
-{
-    /* 1. Enable DMA Clocks */
-    if (stream_instance >= DMA1_Stream0 && stream_instance <= DMA1_Stream7)
-    {
-        __HAL_RCC_DMA1_CLK_ENABLE();
-    }
-    else if (stream_instance >= DMA2_Stream0 && stream_instance <= DMA2_Stream7)
-    {
-        __HAL_RCC_DMA2_CLK_ENABLE();
-    }
-
-    /* 2. Configure DMA Stream */
-    hdma->Instance = stream_instance;
-    hdma->Init.Request = request;
-    hdma->Init.Direction = DMA_PERIPH_TO_MEMORY;
-    hdma->Init.PeriphInc = DMA_PINC_DISABLE;
-    hdma->Init.MemInc = DMA_MINC_ENABLE;
-    hdma->Init.PeriphDataAlignment = DMA_PDATAALIGN_HALFWORD;
-    hdma->Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD;
-    hdma->Init.Mode = DMA_CIRCULAR;
-    hdma->Init.Priority = DMA_PRIORITY_HIGH;
-    hdma->Init.FIFOMode = DMA_FIFOMODE_DISABLE;
-
-    if (HAL_DMA_Init(hdma) != HAL_OK)
-    {
-        return -1;
-    }
-
-    /* Link DMA handle to ADC handle */
-    __HAL_LINKDMA(hadc, DMA_Handle, *hdma);
-
-    return 0;
-}
-
-int manual_adc_init(ADC_HandleTypeDef *hadc,
-                    ADC_TypeDef *instance,
-                    const struct pinctrl_dev_config *pcfg,
-                    uint32_t channel)
-{
-    int ret;
-
-    /* 1. Apply Pin Control from DTS */
-    if (pcfg != NULL)
-    {
-        ret = pinctrl_apply_state(pcfg, PINCTRL_STATE_DEFAULT);
-        if (ret < 0)
-        {
-            return ret;
-        }
-    }
-
-    /* 2. Enable ADC Clock */
-    if (instance == ADC1 || instance == ADC2)
-    {
-        __HAL_RCC_ADC12_CLK_ENABLE();
-    }
-#ifdef ADC3
-    else if (instance == ADC3)
-    {
-        __HAL_RCC_ADC3_CLK_ENABLE();
-    }
-#endif
-
-    /* Force Single Ended mode on selected channel */
-    if (channel < 32)
-    {
-        instance->DIFSEL &= ~(1U << channel);
-    }
-
-    /* 3. Configure ADC Instance */
-    hadc->Instance = instance;
-    hadc->Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
-    hadc->Init.Resolution = ADC_RESOLUTION_16B;
-    hadc->Init.ScanConvMode = ADC_SCAN_DISABLE;
-    hadc->Init.EOCSelection = ADC_EOC_SINGLE_CONV;
-    hadc->Init.LowPowerAutoWait = DISABLE;
-    hadc->Init.ContinuousConvMode = DISABLE;
-    hadc->Init.NbrOfConversion = 1;
-    hadc->Init.DiscontinuousConvMode = DISABLE;
-
-    hadc->Init.ExternalTrigConv = ADC_EXTERNALTRIG_T1_TRGO;
-    hadc->Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
-
-    hadc->Init.ConversionDataManagement = ADC_CONVERSIONDATA_DMA_CIRCULAR;
-    hadc->Init.Overrun = ADC_OVR_DATA_OVERWRITTEN;
-    hadc->Init.OversamplingMode = DISABLE;
-
-    if (HAL_ADC_Init(hadc) != HAL_OK)
-    {
-        return -1;
-    }
-
-    hadc->Instance->CR &= ~ADC_CR_DEEPPWD; /* Exit Deep Power Down */
-    hadc->Instance->CR |= ADC_CR_ADVREGEN; /* Enable ADC Internal Regulator */
-
-    /* Wait for LDO startup time */
-    k_busy_wait(20);
-
-    /* 4. Voltage Regulator and Calibration */
-    if (HAL_ADCEx_Calibration_Start(hadc, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED) != HAL_OK)
-    {
-        return -2;
-    }
-
-    /* 5. Channel Configuration */
-    ADC_ChannelConfTypeDef sConfig = {0};
-    sConfig.Channel = channel;
-    sConfig.Rank = ADC_REGULAR_RANK_1;
-    sConfig.SamplingTime = ADC_SAMPLETIME_32CYCLES_5;
-    sConfig.OffsetNumber = ADC_OFFSET_NONE;
-    sConfig.SingleDiff = ADC_SINGLE_ENDED;
-
-    if (HAL_ADC_ConfigChannel(hadc, &sConfig) != HAL_OK)
-    {
-        return -3;
-    }
-
-    return 0;
-}
-
-int start_timer_triggered_adc_dma(void)
-{
-    int ret = -1;
-    /* 1. Complete ADC1 hardware configuration */
-    const struct pinctrl_dev_config *pcfg1 = PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc1));
-    ret = manual_adc_init(&hadc1, ADC1, pcfg1, ADC_CHANNEL_9); /* Example: Channel 9 for Phase A current */
-    if (ret < 0)
-    {
-        return ret;
-    }
-    const struct pinctrl_dev_config *pcfg2 = PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc2));
-    ret = manual_adc_init(&hadc2, ADC2, pcfg2, ADC_CHANNEL_5); /* Example: Channel 5 for Phase B current */
-    if (ret < 0)
-    {
-        return ret;
-    }
-
-    const struct pinctrl_dev_config *pcfg3 = PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc3));
-    ret = manual_adc_init(&hadc3, ADC3, pcfg3, ADC_CHANNEL_1); /* Example: Channel 1 for Phase C current */
-    if (ret < 0)
-    {
-        return ret;
-    }
-
-    /* 2. Initialize DMA2 Stream 0 */
-    ret = manual_adc_dma_init(&hdma_adc1, &hadc1, DMA2_Stream0, DMA_REQUEST_ADC1);
-    if (ret < 0)
-    {
-        return ret;
-    }
-
-    /* 2. Initialize DMA2 Stream 0 */
-    ret = manual_adc_dma_init(&hdma_adc2, &hadc2, DMA2_Stream1, DMA_REQUEST_ADC2);
-    if (ret < 0)
-    {
-        return ret;
-    }
-
-    /* 2. Initialize DMA2 Stream 0 */
-    ret = manual_adc_dma_init(&hdma_adc3, &hadc3, DMA2_Stream2, DMA_REQUEST_ADC3);
-    if (ret < 0)
-    {
-        return ret;
-    }
-
-    /* 3. Disable active CPU interrupts on ADC line */
-    irq_disable(DT_IRQN(DT_NODELABEL(adc1)));
-    irq_disable(DT_IRQN(DT_NODELABEL(adc2)));
-    irq_disable(DT_IRQN(DT_NODELABEL(adc3)));
-
-    /* 4. Start ADC in Circular DMA mode with 8-sample buffer size */
-    if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc1_dma_buffer, ADC_BUFFER_SIZE) != HAL_OK)
-    {
-        return -4;
-    }
-
-    if (HAL_ADC_Start_DMA(&hadc2, (uint32_t *)adc2_dma_buffer, ADC_BUFFER_SIZE) != HAL_OK)
-    {
-        return -4;
-    }
-
-    if (HAL_ADC_Start_DMA(&hadc3, (uint32_t *)adc3_dma_buffer, ADC_BUFFER_SIZE) != HAL_OK)
-    {
-        return -4;
-    }
-
-    return 0;
-}
-
-int calibrate_current_offsets(void)
-{
-    uint32_t sum_a = 0;
-    uint32_t sum_b = 0;
-    uint32_t sum_c = 0;
-
-    /* Ensure DMA circular sampling is active */
-    if ((hadc1.Instance->CR & ADC_CR_ADSTART) == 0)
-    {
-        return -EAGAIN;
-    }
-
-    for (uint32_t i = 0; i < CALIBRATION_SAMPLES; i++)
-    {
-        /* Wait for next DMA write / Timer trigger cycle */
-        k_busy_wait(50);
-
-        sum_a += adc1_dma_buffer[0];
-        sum_b += adc2_dma_buffer[0];
-        sum_c += adc3_dma_buffer[0];
-    }
-
-    uint16_t avg_a = (uint16_t)(sum_a / CALIBRATION_SAMPLES);
-    uint16_t avg_b = (uint16_t)(sum_b / CALIBRATION_SAMPLES);
-    uint16_t avg_c = (uint16_t)(sum_c / CALIBRATION_SAMPLES);
-
-    /* Sanity Check 1: Symmetric offset window check [1.15V to 2.15V] */
-    if (avg_a < OFFSET_RAW_MIN || avg_a > OFFSET_RAW_MAX ||
-        avg_b < OFFSET_RAW_MIN || avg_b > OFFSET_RAW_MAX ||
-        avg_c < OFFSET_RAW_MIN || avg_c > OFFSET_RAW_MAX)
-    {
-        g_offsets_calibrated = false;
-        return -EINVAL;
-    }
-
-    /* Sanity Check 2: Phase-to-phase imbalance check (max 100mV spread between sense lines) */
-    uint16_t max_val = avg_a > avg_b ? (avg_a > avg_c ? avg_a : avg_c) : (avg_b > avg_c ? avg_b : avg_c);
-    uint16_t min_val = avg_a < avg_b ? (avg_a < avg_c ? avg_a : avg_c) : (avg_b < avg_c ? avg_b : avg_c);
-    if ((max_val - min_val) > 1986U) /* 1986 counts = ~100 mV */
-    {
-        g_offsets_calibrated = false;
-        return -EILSEQ;
-    }
-
-    /* Store offsets in global structure */
-    g_latest_currents.raw_offset_a = avg_a;
-    g_latest_currents.raw_offset_b = avg_b;
-    g_latest_currents.raw_offset_c = avg_c;
-    g_offsets_calibrated = true;
-
-    return 0;
-}
 
 static int cmd_read_dma_buffer(const struct shell *sh, size_t argc, char **argv)
 {
     ARG_UNUSED(argc);
     ARG_UNUSED(argv);
 
-    struct adc_info
+    static const char *const names[ADC_MANAGER_NUM_PHASES] = {"ADC1", "ADC2", "ADC3"};
+    uint16_t raw[ADC_MANAGER_NUM_PHASES];
+
+    adc_manager_get_raw(raw);
+
+    for (size_t a = 0; a < ADC_MANAGER_NUM_PHASES; a++)
     {
-        const char *name;
-        uint16_t *buffer;
-        size_t size;
-    } adcs[] = {
-        {"ADC1", adc1_dma_buffer, sizeof(adc1_dma_buffer)},
-        {"ADC2", adc2_dma_buffer, sizeof(adc2_dma_buffer)},
-        {"ADC3", adc3_dma_buffer, sizeof(adc3_dma_buffer)},
-    };
-
-    for (size_t a = 0; a < ARRAY_SIZE(adcs); a++)
-    {
-        
         shell_print(sh, "==========================================");
-        shell_print(sh, "      %s DMA CIRCULAR BUFFER (8x)       ", adcs[a].name);
+        shell_print(sh, "      %s DMA CIRCULAR BUFFER            ", names[a]);
         shell_print(sh, "==========================================");
-
-        for (int i = 0; i < ADC_BUFFER_SIZE; i++)
-        {
-            uint16_t raw = adcs[a].buffer[i];
-            uint32_t mv = ((uint32_t)raw * 3300U) / 65535U;
-            shell_print(sh, "Buffer[%d] : Raw %u (0x%04X) -> %u mV", i, raw, raw, mv);
-        }
-
+        shell_print(sh, "Buffer[0] : Raw %u (0x%04X) -> %u mV",
+                    raw[a], raw[a], adc_manager_raw_to_mv(raw[a]));
         shell_print(sh, "==========================================\n");
     }
 
@@ -327,15 +42,6 @@ static int cmd_read_dma_buffer(const struct shell *sh, size_t argc, char **argv)
 
 SHELL_CMD_REGISTER(read_dma, NULL, "Read 1-element ADC1 DMA circular buffer", cmd_read_dma_buffer);
 
-uint32_t manual_adc_read_single(ADC_HandleTypeDef *hadc)
-{
-    HAL_ADC_Start(hadc);
-    if (HAL_ADC_PollForConversion(hadc, 10) == HAL_OK)
-    {
-        return HAL_ADC_GetValue(hadc);
-    }
-    return 0;
-}
 
 static int cmd_dump_adc_channel(const struct shell *sh, size_t argc, char **argv)
 {
@@ -594,10 +300,10 @@ static int cmd_adc_read_avg(const struct shell *sh, size_t argc, char **argv)
 
     for (uint32_t i = 0; i < samples; i++)
     {
-        HAL_ADC_Start(&hadc1);
-        if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
+        uint32_t val;
+        if (adc_manager_read_single(1, &val) == 0)
         {
-            sum += HAL_ADC_GetValue(&hadc1);
+            sum += val;
         }
         else
         {
@@ -608,7 +314,7 @@ static int cmd_adc_read_avg(const struct shell *sh, size_t argc, char **argv)
     }
 
     uint16_t avg_raw = (uint16_t)(sum / samples);
-    uint32_t mv = ((uint32_t)avg_raw * ADC_VREF_MV) / ADC_FULL_SCALE;
+    uint32_t mv = ((uint32_t)avg_raw * ADC_MANAGER_VREF_MV) / ADC_MANAGER_FULL_SCALE;
 
     /* Raw Register Bit Inspection */
     uint32_t cfgr = ADC1->CFGR;
@@ -682,9 +388,9 @@ static int cmd_calibrate_offsets(const struct shell *sh, size_t argc, char **arg
     ARG_UNUSED(argc);
     ARG_UNUSED(argv);
 
-    shell_print(sh, "Sampling %u samples for Phase A, B, C current offset...", CALIBRATION_SAMPLES);
+    shell_print(sh, "Sampling %u samples for Phase A, B, C current offset...", ADC_MANAGER_CALIB_SAMPLES);
 
-    int ret = calibrate_current_offsets();
+    int ret = adc_manager_calibrate_offsets();
     if (ret == -EINVAL)
     {
         shell_error(sh, "CALIBRATION FAILED: Raw reading out of bounds [1150mV - 2150mV]!");
@@ -701,16 +407,19 @@ static int cmd_calibrate_offsets(const struct shell *sh, size_t argc, char **arg
         return ret;
     }
 
-    uint32_t mv_a = raw_to_mv(g_latest_currents.raw_offset_a);
-    uint32_t mv_b = raw_to_mv(g_latest_currents.raw_offset_b);
-    uint32_t mv_c = raw_to_mv(g_latest_currents.raw_offset_c);
+    uint16_t offsets[ADC_MANAGER_NUM_PHASES];
+    adc_manager_get_offsets(offsets);
+
+    uint32_t mv_a = adc_manager_raw_to_mv(offsets[0]);
+    uint32_t mv_b = adc_manager_raw_to_mv(offsets[1]);
+    uint32_t mv_c = adc_manager_raw_to_mv(offsets[2]);
 
     shell_print(sh, "==========================================");
     shell_print(sh, "     CURRENT OFFSET CALIBRATION SUCCESS   ");
     shell_print(sh, "==========================================");
-    shell_print(sh, "Phase A Offset : %u raw (%u mV)", g_latest_currents.raw_offset_a, mv_a);
-    shell_print(sh, "Phase B Offset : %u raw (%u mV)", g_latest_currents.raw_offset_b, mv_b);
-    shell_print(sh, "Phase C Offset : %u raw (%u mV)", g_latest_currents.raw_offset_c, mv_c);
+    shell_print(sh, "Phase A Offset : %u raw (%u mV)", offsets[0], mv_a);
+    shell_print(sh, "Phase B Offset : %u raw (%u mV)", offsets[1], mv_b);
+    shell_print(sh, "Phase C Offset : %u raw (%u mV)", offsets[2], mv_c);
     shell_print(sh, "==========================================\n");
 
     return 0;
@@ -718,7 +427,7 @@ static int cmd_calibrate_offsets(const struct shell *sh, size_t argc, char **arg
 
 SHELL_CMD_REGISTER(calibrate_offsets, NULL, "Calibrate zero-current ADC offsets", cmd_calibrate_offsets);
 
-int cmd_capture_adc_csv(const struct shell *sh, size_t argc, char **argv)
+static int cmd_capture_adc_csv(const struct shell *sh, size_t argc, char **argv)
 {
     ARG_UNUSED(argc);
     ARG_UNUSED(argv);
@@ -734,8 +443,11 @@ int cmd_capture_adc_csv(const struct shell *sh, size_t argc, char **argv)
         k_busy_wait(25);
 
 
+        uint16_t raw[ADC_MANAGER_NUM_PHASES];
+        adc_manager_get_raw(raw);
+
         /* Print CSV row */
-        shell_print(sh, "%u, %u, %u", adc1_dma_buffer[0], adc2_dma_buffer[0], adc3_dma_buffer[0]);
+        shell_print(sh, "%u, %u, %u", raw[0], raw[1], raw[2]);
     }
 
     /* Optional small delay (e.g. 1ms) if you want time-spaced sampling */

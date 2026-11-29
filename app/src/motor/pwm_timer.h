@@ -51,6 +51,17 @@ int pwm_timer_start_3phase_center_aligned(void);
 void pwm_timer_set_duty_ticks(uint32_t ccr1, uint32_t ccr2, uint32_t ccr3);
 
 /**
+ * @brief Set duty cycle in percent (0..100) of the current period on all
+ *        3 channels. No clamping, callers apply their own limits.
+ */
+void pwm_timer_set_duty_pct(float duty_a, float duty_b, float duty_c);
+
+/**
+ * @brief Set the Main Output Enable (MOE) bit if it is not already set.
+ */
+void pwm_timer_enable_outputs(void);
+
+/**
  * @brief Safely disable all PWM outputs by clearing the Main Output Enable (MOE) bit.
  */
 void pwm_timer_stop_outputs(void);

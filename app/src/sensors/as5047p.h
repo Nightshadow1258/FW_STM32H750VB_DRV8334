@@ -1,12 +1,23 @@
+/*
+ * Copyright (c) 2026
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file AS5047P magnetic position sensor - SPI register driver.
+ *
+ * The SPI bus (spi3) and the chip select (as5047p_cs) come from the
+ * devicetree and are owned by this module. Call as5047p_init() once
+ * before any other function.
+ *
+ * ABI (incremental) output handling: see as5047p_abi.h.
+ * Characterization capture:          see as5047p_calib.h.
+ */
+
 #ifndef AS5047P_H
 #define AS5047P_H
 
-#include <zephyr/types.h>
-#include <zephyr/drivers/spi.h>
-#include <zephyr/drivers/gpio.h>
-
-#include <zephyr/drivers/sensor.h>
-
+#include <stdint.h>
 
 /* AS5047P Register Addresses */
 #define AS5047P_REG_ERRFL 0x0001
@@ -22,11 +33,6 @@
 #define AS5047P_REG_ZPOSL 0x001D
 #define AS5047P_REG_SETTINGS3 0x001E
 #define AS5047P_REG_PROGOPT 0x001F
-
-/* Custom sensor channels */
-#define AS5047P_CHAN_RAW SENSOR_CHAN_PRIV_START
-#define AS5047P_CHAN_MAGNITUDE (SENSOR_CHAN_PRIV_START + 1)
-#define AS5047P_CHAN_AMPLITUDE (SENSOR_CHAN_PRIV_START + 2)
 
 /* SETTINGS1 Register Bit Fields */
 #define AS5047P_SETTINGS1_UVW_POS 0xC000 /* UVW_AB selection */
@@ -71,38 +77,28 @@
 #define AS5047P_MAX_SPI_FREQ 10000000 /* 10 MHz max */
 #define AS5047P_POWER_UP_DELAY_MS 10  /* Power-up stabilization delay */
 
-/* Function Prototypes */
-uint16_t as5047p_read_reg(const struct device *spi_dev,
-                        const struct spi_config *cfg,
-                        const struct gpio_dt_spec *cs,  
-                        uint16_t reg);
+#define AS5047P_DATA_MASK  0x3FFF /* 14 data bits */
+#define AS5047P_ERROR_FLAG 0x4000
 
-float as5047p_get_angle_degrees(const struct device *spi_dev,
-                            const struct spi_config *cfg,
-                            const struct gpio_dt_spec *cs);
+/** @brief Check SPI bus and CS GPIO, configure CS inactive. */
+int as5047p_init(void);
 
-int as5047p_write_reg(const struct device *spi_dev,
-                      const struct spi_config *cfg,
-                      const struct gpio_dt_spec *cs,
-                      uint16_t reg,
-                      uint16_t data);
+/** @brief Read a register; returns the raw 16-bit frame (parity, EF, data). */
+uint16_t as5047p_read_reg(uint16_t reg);
 
-int as5047p_set_abi_4096(const struct device *spi_dev, 
-                         const struct spi_config *cfg,
-                         const struct gpio_dt_spec *cs);
+/** @brief Write a register (14 data bits). */
+int as5047p_write_reg(uint16_t reg, uint16_t data);
 
-void as5047p_dump_registers(const struct device *spi_dev,
-                            const struct spi_config *cfg,
-                            const struct gpio_dt_spec *cs);
+/** @brief Compensated angle (ANGLECOM), 14 bit, 0..16383. */
+uint16_t as5047p_read_angle_raw(void);
 
+/** @brief Compensated angle in degrees, 0..360. */
+float as5047p_get_angle_degrees(void);
 
-#include <zephyr/kernel.h>
-#include <arm_math.h>
+/** @brief Configure the ABI output for 4096 steps / 1024 pulses per rev. */
+int as5047p_set_abi_4096(void);
 
-float32_t apply_linear_correction(float32_t raw_angle_deg);
-float32_t apply_harmonic_correction(float32_t raw_angle_deg);
+/** @brief Print all registers to the console. */
+void as5047p_dump_registers(void);
 
 #endif /* AS5047P_H */
-
-
-

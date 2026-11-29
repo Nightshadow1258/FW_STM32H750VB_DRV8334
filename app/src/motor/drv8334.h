@@ -1,16 +1,23 @@
+/*
+ * Copyright (c) 2026
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * @file TI DRV8334 three-phase smart gate driver - SPI driver.
+ *
+ * Shell commands ("gdu ..."): see drv8334_shell.c.
+ */
+
 #ifndef DRV8334_H
 #define DRV8334_H
 
-#include <stdlib.h>
-#include <zephyr/drivers/spi.h>
+#include <stdbool.h>
+#include <stdint.h>
+
 #include <zephyr/drivers/gpio.h>
-#include <zephyr/shell/shell.h>
+#include <zephyr/drivers/spi.h>
 
-
-#include <zephyr/kernel.h>
-#include <stm32h7xx_hal.h>
-
-#include <zephyr/logging/log.h>
 /* SPI Protocol Definitions */
 #define DRV8334_READ_BIT                0x8000
 #define DRV8334_WRITE_BIT               0x0000
@@ -52,16 +59,6 @@
 #define DRV8334_GDRV_CTRL_1_PWM_6X      0x0000
 #define DRV8334_GDRV_CTRL_1_PWM_3X      0x0020
 
-// Timer and Dead-Time Configuration for STM32H750 (Core @ 480 MHz, APB2 Timers @ 240 MHz)
-#define TIM_CLOCK_HZ      240000000
-#define PWM_FREQ_HZ       20000
-#define TIM_PERIOD_TICKS (TIM_CLOCK_HZ / (2 * PWM_FREQ_HZ))
-#define DEAD_TIME_NS      500 /* 500ns dead time for DRV8334 */
-#define DEAD_TIME_TICKS   ((uint32_t)((DEAD_TIME_NS * 240) / 1000)) /* ~120 ticks */
-
-
-extern TIM_HandleTypeDef htim1;
-
 struct drv8334_config {
     struct spi_dt_spec spi;
     struct gpio_dt_spec nsleep;
@@ -69,16 +66,19 @@ struct drv8334_config {
     struct gpio_dt_spec nfault;
 };
 
+/** Board instance, built from the "drv8334" devicetree node. */
 extern const struct drv8334_config drv_cfg;
 
+/**
+ * @brief Wake the device, write the register configuration and enable
+ *        the gate driver (DRVOFF low).
+ */
 int drv8334_init(const struct drv8334_config *cfg);
+
 int drv8334_reg_write(const struct drv8334_config *cfg, uint8_t addr, uint16_t data);
 int drv8334_reg_read(const struct drv8334_config *cfg, uint8_t addr, uint16_t *data);
 
-int drv8334_dump_status_regs(const struct drv8334_config *cfg, const struct shell *sh);
-int drv8334_dump_control_regs(const struct drv8334_config *cfg, const struct shell *sh);
+/** @brief Enable (true) or disable (false) the gate driver via DRVOFF. */
+void drv8334_set_enabled(const struct drv8334_config *cfg, bool enable);
 
-void init_tim1_foc(void); 
-
-
-#endif
+#endif /* DRV8334_H */

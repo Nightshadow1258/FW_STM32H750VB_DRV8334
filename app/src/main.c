@@ -11,6 +11,7 @@
  *   config/   persistent parameters (param_store, board_info, mps_calib)
  *   sensors/  AS5047P (SPI, ABI, characterization), phase current ADCs
  *   motor/    TIM1 PWM, DRV8334 gate driver, open-loop FOC
+ *   comm/     CAN (FDCAN1 with TJA1043 transceiver)
  */
 
 #include <zephyr/kernel.h>
@@ -27,6 +28,8 @@
 
 #include "pwm_timer.h"
 #include "drv8334.h"
+
+#include "tja1043.h"
 
 LOG_MODULE_REGISTER(app, LOG_LEVEL_INF);
 
@@ -80,6 +83,17 @@ static void power_stage_init(void)
 	}
 }
 
+static void comm_init(void)
+{
+	int ret = tja1043_init(&can_cfg);
+
+	if (ret < 0) {
+		LOG_ERR("CAN initialization failed: %d", ret);
+	} else {
+		LOG_INF("CAN started");
+	}
+}
+
 int main(void)
 {
 	LOG_INF("Tick frequency: %d Hz", CONFIG_SYS_CLOCK_TICKS_PER_SEC);
@@ -94,6 +108,7 @@ int main(void)
 	config_init();
 	position_sensor_setup();
 	power_stage_init();
+	comm_init();
 
 	LOG_INF("System ready");
 	return 0;

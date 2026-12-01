@@ -22,6 +22,9 @@ Firmware for the custom Motor Controller Board built on the Zephyr RTOS. This re
 	- Simultaneous 3-channel single-ended 16-bit ADC conversions triggered by TIM1 overflow events
 	- Direct memory transfer via DMA (circular mode).
 	- Automated offset calibration routine at startup (32-sample averaging per phase)
+- CAN (TJA1043T on FDCAN1, not yet tested on hardware):
+	- Classic CAN 500 kbit/s by default, CAN FD up to 5 Mbit/s selectable at runtime
+	- Transceiver mode control, diagnostics and test commands in the shell (`can ...`)
 - Developer Tools:
 	- Interactive Zephyr UART Shell interface for live testing and configuration
 	- Statistical noise analysis shell tool (captures raw CSV output for standard deviation and mean calculations)

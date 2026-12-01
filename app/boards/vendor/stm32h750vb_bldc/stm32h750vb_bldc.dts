@@ -57,6 +57,18 @@
 		};
 	};
 
+	/* TJA1043T CAN transceiver, TXD/RXD are on FDCAN1 */
+	tja1043: can-transceiver-0 {
+		compatible = "nxp,tja1043";
+		can = <&fdcan1>;
+
+		en-gpios = <&gpiod 2 GPIO_ACTIVE_HIGH>;
+		standby-gpios = <&gpiod 3 GPIO_ACTIVE_LOW>;
+		/* No interrupt: EXTI line 4 is used by the encoder index (PB4) */
+		err-gpios = <&gpiod 4 GPIO_ACTIVE_LOW>;
+		wake-gpios = <&gpiod 5 GPIO_ACTIVE_HIGH>;
+	};
+
 
 };
 
@@ -83,6 +95,7 @@
     div-m = <2>;
     mul-n = <25>;
     div-p = <1>;   /* (16 MHz / 2) * 25 / 1 = 100 MHz */
+    div-q = <5>;   /* (16 MHz / 2) * 25 / 5 = 40 MHz (FDCAN) */
     clocks = <&clk_hse>;
     status = "okay";
 };
@@ -108,6 +121,22 @@
 	pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;
 	current-speed = <115200>;
 	status = "okay";
+};
+
+&fdcan1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&fdcan1_rx_pd0 &fdcan1_tx_pd1>;
+	/* The reset default is HSE, which does not match the rate Zephyr assumes */
+	clocks = <&rcc STM32_CLOCK(APB1_2, 8)>,
+		 <&rcc STM32_SRC_PLL2_Q FDCAN_SEL(2)>;
+	bitrate = <500000>;
+	bitrate-data = <2000000>;
+	status = "okay";
+
+	can-transceiver {
+		min-bitrate = <40000>;
+		max-bitrate = <5000000>;
+	};
 };
 
 &pinctrl {

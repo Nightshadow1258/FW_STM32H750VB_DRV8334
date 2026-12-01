@@ -8,6 +8,7 @@ toolchain:
 ram: 1024
 flash: 128
 supported:
+  - can
   - gpio
   - uart
   - qspi

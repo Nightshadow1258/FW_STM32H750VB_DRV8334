@@ -41,6 +41,10 @@ target_sources(app PRIVATE
     src/motor/drv8334_shell.c
     src/motor/foc_controller.c
     src/motor/foc_shell.c
+
+    # comm
+    src/comm/tja1043.c
+    src/comm/tja1043_shell.c
 )
 
 target_sources_ifdef(CONFIG_APP_AS5047P_CALIB app PRIVATE
@@ -52,4 +56,5 @@ target_include_directories(app PRIVATE
     src/config
     src/sensors
     src/motor
+    src/comm
 )

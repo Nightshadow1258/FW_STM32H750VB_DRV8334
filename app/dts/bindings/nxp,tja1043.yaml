@@ -1,0 +1,27 @@
+description: NXP TJA1043 high-speed CAN transceiver with standby and sleep mode
+
+compatible: "nxp,tja1043"
+
+include: base.yaml
+
+properties:
+  can:
+    type: phandle
+    required: true
+    description: CAN controller connected to TXD/RXD.
+  en-gpios:
+    type: phandle-array
+    required: true
+    description: EN pin.
+  standby-gpios:
+    type: phandle-array
+    required: true
+    description: STB_N pin. Use GPIO_ACTIVE_LOW, so that active means standby.
+  err-gpios:
+    type: phandle-array
+    required: true
+    description: ERR_N flag output. Use GPIO_ACTIVE_LOW.
+  wake-gpios:
+    type: phandle-array
+    required: true
+    description: WAKE local wake-up input.

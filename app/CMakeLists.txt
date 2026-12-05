@@ -45,6 +45,8 @@ target_sources(app PRIVATE
     # comm
     src/comm/tja1043.c
     src/comm/tja1043_shell.c
+    src/comm/lan8742.c
+    src/comm/lan8742_shell.c
 )
 
 target_sources_ifdef(CONFIG_APP_AS5047P_CALIB app PRIVATE

@@ -81,6 +81,15 @@
 	status = "okay";
 };
 
+/* HSI48 clocks the RNG (entropy for TCP/DHCP) */
+&clk_hsi48 {
+	status = "okay";
+};
+
+&rng {
+	status = "okay";
+};
+
 &pll {
 	div-m = <1>;
 	mul-n = <60>;
@@ -196,9 +205,50 @@
 	zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_FLASH) )>;
 };
 
-/* SRAM3: non-cacheable, for DMA buffers (ADC now, Ethernet later) */
+/* SRAM2: non-cacheable, Ethernet DMA descriptors and buffers.
+ * The SoC linker script places them at the absolute start of the MAC's
+ * memory region, so they cannot share SRAM3 with the ADC buffers. */
+&sram2 {
+	zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_RAM_NOCACHE) )>;
+};
+
+/* SRAM3: non-cacheable, ADC DMA buffers */
 &sram3 {
 	zephyr,memory-attr = <( DT_MEM_ARM(ATTR_MPU_RAM_NOCACHE) )>;
+};
+
+/* Ethernet MAC, RMII to the LAN8742A. The 50 MHz reference clock comes
+ * from the PHY (25 MHz crystal, INT/REFCLKO in REFCLKO mode). REFCLKO
+ * mode needs the nINTSEL strap (LED2 pin) pulled low: rework on HW 1.0. */
+&mac {
+	status = "okay";
+	pinctrl-0 = <&eth_ref_clk_pa1 &eth_crs_dv_pa7
+		     &eth_rxd0_pc4 &eth_rxd1_pc5
+		     &eth_tx_en_pb11 &eth_txd0_pb12 &eth_txd1_pb13>;
+	pinctrl-names = "default";
+	phy-connection-type = "rmii";
+	phy-handle = <&eth_phy>;
+	memory-regions = <&sram2>;
+};
+
+&mdio {
+	status = "okay";
+	pinctrl-0 = <&eth_mdio_pa2 &eth_mdc_pc1>;
+	pinctrl-names = "default";
+
+	/* PHYAD0 (RXER) is not connected: internal pull-down, address 0.
+	 * Generic MII driver: the "microchip,lan8742" driver of this Zephyr
+	 * version fails its init with -EALREADY when the reset defaults
+	 * already advertise the configured speeds. */
+	eth_phy: ethernet-phy@0 {
+		compatible = "ethernet-phy";
+		reg = <0>;
+		reset-gpios = <&gpioa 3 GPIO_ACTIVE_LOW>;
+		/* nRST low >= 100 us, then wait for the crystal, PLL and REFCLKO:
+		 * the MAC's DMA reset (next init level) needs the 50 MHz clock */
+		reset-assert-duration-us = <200>;
+		reset-deassertion-timeout-ms = <30>;
+	};
 };
 
 &flash0 {

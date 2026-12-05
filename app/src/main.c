@@ -11,7 +11,8 @@
  *   config/   persistent parameters (param_store, board_info, mps_calib)
  *   sensors/  AS5047P (SPI, ABI, characterization), phase current ADCs
  *   motor/    TIM1 PWM, DRV8334 gate driver, open-loop FOC
- *   comm/     CAN (FDCAN1 with TJA1043 transceiver)
+ *   comm/     CAN (FDCAN1 with TJA1043 transceiver),
+ *             Ethernet (RMII with LAN8742A PHY, DHCP)
  */
 
 #include <zephyr/kernel.h>
@@ -30,6 +31,7 @@
 #include "drv8334.h"
 
 #include "tja1043.h"
+#include "lan8742.h"
 
 LOG_MODULE_REGISTER(app, LOG_LEVEL_INF);
 
@@ -91,6 +93,16 @@ static void comm_init(void)
 		LOG_ERR("CAN initialization failed: %d", ret);
 	} else {
 		LOG_INF("CAN started");
+	}
+
+	/* Link up and the DHCP lease are reported later by lan8742.c */
+	ret = lan8742_init(&eth_cfg);
+	if (ret == -ENETDOWN) {
+		LOG_ERR("Ethernet MAC failed, PHY reachable: try 'eth test'");
+	} else if (ret < 0) {
+		LOG_ERR("Ethernet initialization failed: %d", ret);
+	} else {
+		LOG_INF("Ethernet started, waiting for link and DHCP");
 	}
 }
 

@@ -96,3 +96,10 @@ float32_t as5047p_apply_linear_correction(float32_t raw_angle_deg)
 	}
 	return corrected;
 }
+
+float as5047p_abi_mech_angle_rad(uint32_t counts)
+{
+	const float deg = (float)counts * (360.0f / (float)AS5047P_ABI_COUNTS_PER_REV);
+
+	return as5047p_apply_linear_correction(deg) * (PI / 180.0f);
+}

@@ -26,7 +26,19 @@
 LOG_MODULE_REGISTER(board_info, LOG_LEVEL_INF);
  
 #define BOARD_INFO_MAGIC   0x464E4942u /* "BINF" */
-#define BOARD_INFO_VERSION 1
+#define BOARD_INFO_VERSION 2
+
+/* Version 1 layout (before vbus_nom_v), migrated on load */
+struct board_info_v1 {
+	char serial[BOARD_INFO_SERIAL_LEN];
+	uint8_t hw_major;
+	uint8_t hw_minor;
+	uint8_t reserved[2];
+	float shunt_mohm;
+	float amp_gain;
+	float vbus_min_v;
+	float vbus_max_v;
+};
  
 #define MCUBOOT_IMAGE_MAGIC 0x96f3b83du
  
@@ -40,12 +52,33 @@ static void set_defaults(struct board_info *bi)
 {
 	memset(bi, 0, sizeof(*bi));
 	strncpy(bi->serial, "UNSET", sizeof(bi->serial) - 1);
+	bi->shunt_mohm = BOARD_INFO_DEFAULT_SHUNT_MOHM;
+	bi->vbus_nom_v = BOARD_INFO_DEFAULT_VBUS_NOM_V;
+}
+
+/* Old record: copy the common fields, new fields get their defaults */
+static int read_v1(struct board_info *bi)
+{
+	struct board_info_v1 old;
+	int rc = param_store_read(PARAM_ID_BOARD_INFO, BOARD_INFO_MAGIC, 1,
+				  &old, sizeof(old));
+
+	if (rc == 0) {
+		set_defaults(bi);
+		memcpy(bi, &old, sizeof(old)); /* v1 is a prefix of v2 */
+		LOG_WRN("Board info record v1 migrated: save it again to keep the new fields");
+	}
+	return rc;
 }
  
 int board_info_init(void)
 {
 	int rc = param_store_read(PARAM_ID_BOARD_INFO, BOARD_INFO_MAGIC,
 				  BOARD_INFO_VERSION, &active, sizeof(active));
+
+	if (rc == -EPROTO || rc == -EMSGSIZE) {
+		rc = read_v1(&active);
+	}
  
 	if (rc == 0) {
 		active.serial[sizeof(active.serial) - 1] = '\0';
@@ -72,6 +105,25 @@ const struct board_info *board_info_get(void)
 bool board_info_valid(void)
 {
 	return valid;
+}
+
+float board_info_shunt_ohm(void)
+{
+	float mohm = active.shunt_mohm > 0.0f ? active.shunt_mohm
+					      : BOARD_INFO_DEFAULT_SHUNT_MOHM;
+
+	return mohm * 1e-3f;
+}
+
+float board_info_amp_gain(float fallback)
+{
+	return active.amp_gain > 0.0f ? active.amp_gain : fallback;
+}
+
+float board_info_vbus_nom(void)
+{
+	return active.vbus_nom_v > 0.0f ? active.vbus_nom_v
+					: BOARD_INFO_DEFAULT_VBUS_NOM_V;
 }
  
 /* ---------------------------------------------------------------------- */
@@ -145,6 +197,10 @@ static void print_stored(const struct shell *sh, const struct board_info *bi)
 	shell_print(sh, "Amp gain      : %.3f V/V", (double)bi->amp_gain);
 	shell_print(sh, "Supply range  : %.1f ... %.1f V",
 		    (double)bi->vbus_min_v, (double)bi->vbus_max_v);
+	shell_print(sh, "Supply nominal: %.1f V", (double)bi->vbus_nom_v);
+	if (bi->amp_gain <= 0.0f) {
+		shell_print(sh, "                (gain 0: the gate driver setting is used)");
+	}
 }
  
 static int cmd_show(const struct shell *sh, size_t argc, char **argv)
@@ -318,21 +374,21 @@ static int cmd_set_gain(const struct shell *sh, size_t argc, char **argv)
  
 static int cmd_set_vbus(const struct shell *sh, size_t argc, char **argv)
 {
-	float vmin, vmax;
- 
-	ARG_UNUSED(argc);
+	float vmin, vmax, vnom = edit.vbus_nom_v;
  
 	if (!check_unlocked(sh)) {
 		return -EACCES;
 	}
 	if (parse_float(argv[1], &vmin) || parse_float(argv[2], &vmax) ||
-	    vmin < 0.0f || vmax <= vmin) {
-		shell_error(sh, "Use: info set vbus <min> <max> (V, min < max)");
+	    (argc > 3 && parse_float(argv[3], &vnom)) ||
+	    vmin < 0.0f || vmax <= vmin || vnom < vmin || vnom > vmax) {
+		shell_error(sh, "Use: info set vbus <min> <max> [nominal] (V, min <= nominal <= max)");
 		return -EINVAL;
 	}
  
 	edit.vbus_min_v = vmin;
 	edit.vbus_max_v = vmax;
+	edit.vbus_nom_v = vnom;
 	dirty = true;
 	return 0;
 }
@@ -383,8 +439,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_info_set,
 		      cmd_set_shunt, 2, 0),
 	SHELL_CMD_ARG(gain, NULL, "Current amp gain: info set gain <V/V>",
 		      cmd_set_gain, 2, 0),
-	SHELL_CMD_ARG(vbus, NULL, "Supply range: info set vbus <min V> <max V>",
-		      cmd_set_vbus, 3, 0),
+	SHELL_CMD_ARG(vbus, NULL,
+		      "Supply range: info set vbus <min V> <max V> [nominal V]",
+		      cmd_set_vbus, 3, 1),
 	SHELL_SUBCMD_SET_END
 );
  

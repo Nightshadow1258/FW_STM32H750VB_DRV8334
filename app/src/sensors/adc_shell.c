@@ -17,31 +17,6 @@
 
 #include "adc_manager.h"
 
-static int cmd_read_dma_buffer(const struct shell *sh, size_t argc, char **argv)
-{
-    ARG_UNUSED(argc);
-    ARG_UNUSED(argv);
-
-    static const char *const names[ADC_MANAGER_NUM_PHASES] = {"ADC1", "ADC2", "ADC3"};
-    uint16_t raw[ADC_MANAGER_NUM_PHASES];
-
-    adc_manager_get_raw(raw);
-
-    for (size_t a = 0; a < ADC_MANAGER_NUM_PHASES; a++)
-    {
-        shell_print(sh, "==========================================");
-        shell_print(sh, "      %s DMA CIRCULAR BUFFER            ", names[a]);
-        shell_print(sh, "==========================================");
-        shell_print(sh, "Buffer[0] : Raw %u (0x%04X) -> %u mV",
-                    raw[a], raw[a], adc_manager_raw_to_mv(raw[a]));
-        shell_print(sh, "==========================================\n");
-    }
-
-    return 0;
-}
-
-SHELL_CMD_REGISTER(read_dma, NULL, "Read 1-element ADC1 DMA circular buffer", cmd_read_dma_buffer);
-
 
 static int cmd_dump_adc_channel(const struct shell *sh, size_t argc, char **argv)
 {
@@ -232,163 +207,13 @@ static int shell_check_adc_freq(const struct shell *sh, size_t argc, char **argv
 
 SHELL_CMD_REGISTER(check_adc_freq, NULL, "Check ADC clock frequency", shell_check_adc_freq);
 
-static int cmd_check_pb0_gpio(const struct shell *sh, size_t argc, char **argv)
-{
-    ARG_UNUSED(argc);
-    ARG_UNUSED(argv);
-
-    uint32_t moder = GPIOB->MODER;
-    uint32_t pupdr = GPIOB->PUPDR;
-
-    /* PB0 uses bits [1:0] in both MODER and PUPDR */
-    uint32_t pb0_mode = (moder >> (0 * 2)) & 0x03U;
-    uint32_t pb0_pupd = (pupdr >> (0 * 2)) & 0x03U;
-
-    shell_print(sh, "==========================================");
-    shell_print(sh, "       GPIOB PIN 0 REGISTER STATUS        ");
-    shell_print(sh, "==========================================");
-    shell_print(sh, "GPIOB->MODER : 0x%08X (PB0 Mode Bits: 0b%u%u)",
-                (unsigned int)moder,
-                (unsigned int)((pb0_mode >> 1) & 0x01),
-                (unsigned int)(pb0_mode & 0x01));
-
-    shell_print(sh, "GPIOB->PUPDR : 0x%08X (PB0 Pull Bits: 0b%u%u)",
-                (unsigned int)pupdr,
-                (unsigned int)((pb0_pupd >> 1) & 0x01),
-                (unsigned int)(pb0_pupd & 0x01));
-
-    shell_print(sh, "------------------------------------------");
-
-    /* Evaluate MODER [1:0] */
-    if (pb0_mode == 0x03U)
-    {
-        shell_print(sh, "MODE : [OK] Analog Mode (11)");
-    }
-    else
-    {
-        shell_error(sh, "MODE : [FAIL] Not in Analog Mode! (00=Input, 01=Output, 10=AF)");
-    }
-
-    /* Evaluate PUPDR [1:0] */
-    if (pb0_pupd == 0x00U)
-    {
-        shell_print(sh, "PULL : [OK] No Pull-Up / No Pull-Down (00)");
-    }
-    else if (pb0_pupd == 0x01U)
-    {
-        shell_error(sh, "PULL : [FAIL] Internal Pull-Up Active! (01)");
-    }
-    else if (pb0_pupd == 0x02U)
-    {
-        shell_error(sh, "PULL : [FAIL] Internal Pull-Down Active! (10)");
-    }
-
-    shell_print(sh, "==========================================\n");
-
-    return 0;
-}
-
-SHELL_CMD_REGISTER(check_pb0, NULL, "Verify GPIOB Pin 0 analog mode configuration", cmd_check_pb0_gpio);
-
-static int cmd_adc_read_avg(const struct shell *sh, size_t argc, char **argv)
-{
-    ARG_UNUSED(argc);
-    ARG_UNUSED(argv);
-
-    uint32_t sum = 0;
-    const uint32_t samples = 16;
-
-    for (uint32_t i = 0; i < samples; i++)
-    {
-        uint32_t val;
-        if (adc_manager_read_single(1, &val) == 0)
-        {
-            sum += val;
-        }
-        else
-        {
-            shell_error(sh, "ADC Conversion Timeout at sample %u", i);
-            return -EIO;
-        }
-        k_busy_wait(10);
-    }
-
-    uint16_t avg_raw = (uint16_t)(sum / samples);
-    uint32_t mv = ((uint32_t)avg_raw * ADC_MANAGER_VREF_MV) / ADC_MANAGER_FULL_SCALE;
-
-    /* Raw Register Bit Inspection */
-    uint32_t cfgr = ADC1->CFGR;
-    uint32_t dr = ADC1->DR;
-
-    shell_print(sh, "==========================================");
-    shell_print(sh, "       ADC1 READ REPORT (16x AVG)         ");
-    shell_print(sh, "==========================================");
-    shell_print(sh, "ADC1->CFGR Register : 0x%08X", (unsigned int)cfgr);
-    shell_print(sh, "Last ADC1->DR Read  : %u (0x%04X)", (unsigned int)dr, (unsigned int)dr);
-    shell_print(sh, "16x Averaged Raw    : %u (0x%04X)", avg_raw, avg_raw);
-    shell_print(sh, "Calculated Voltage  : %u mV", mv);
-    shell_print(sh, "==========================================\n");
-
-    return 0;
-}
-
-SHELL_CMD_REGISTER(read_pb0_avg, NULL, "Read PB0 (ADC1_INP9) with 16x averaging", cmd_adc_read_avg);
-
-static int cmd_verify_adc1_ch9_routing(const struct shell *sh, size_t argc, char **argv)
-{
-    ARG_UNUSED(argc);
-    ARG_UNUSED(argv);
-
-    uint32_t moder = GPIOB->MODER;
-    uint32_t pupdr = GPIOB->PUPDR;
-    uint32_t sqr1 = ADC1->SQR1;
-
-    uint32_t pb0_mode = (moder >> 0) & 0x03U;
-    uint32_t pb0_pupd = (pupdr >> 0) & 0x03U;
-    uint32_t sq1_chan = (sqr1 >> 6) & 0x1FU; /* SQ1 bits [10:6] */
-
-    shell_print(sh, "==========================================");
-    shell_print(sh, "     ADC1 CH9 / PB0 ROUTING DIAGNOSTIC    ");
-    shell_print(sh, "==========================================");
-    shell_print(sh, "GPIOB->MODER[1:0] : 0b%u%u (Expected 0b11)", (pb0_mode >> 1) & 1, pb0_mode & 1);
-    shell_print(sh, "GPIOB->PUPDR[1:0] : 0b%u%u (Expected 0b00)", (pb0_pupd >> 1) & 1, pb0_pupd & 1);
-    shell_print(sh, "ADC1->SQR1 SQ1    : %u (Expected 9)", sq1_chan);
-    shell_print(sh, "------------------------------------------");
-
-    bool ready = true;
-    if (pb0_mode != 0x03U)
-    {
-        shell_error(sh, "FAIL: PB0 is not in Analog Mode.");
-        ready = false;
-    }
-    if (pb0_pupd != 0x00U)
-    {
-        shell_error(sh, "FAIL: Internal pull-up or pull-down active on PB0.");
-        ready = false;
-    }
-    if (sq1_chan != 9)
-    {
-        shell_error(sh, "FAIL: ADC1 is configured for Channel %u, not Channel 9.", sq1_chan);
-        ready = false;
-    }
-
-    if (ready)
-    {
-        shell_print(sh, "SUCCESS: Hardware and ADC sequence correctly map PB0 -> ADC1 Channel 9.");
-    }
-    shell_print(sh, "==========================================\n");
-
-    return 0;
-}
-
-SHELL_CMD_REGISTER(check_adc_routing, NULL, "Verify PB0 to ADC1 CH9 routing registers", cmd_verify_adc1_ch9_routing);
-
 static int cmd_calibrate_offsets(const struct shell *sh, size_t argc, char **argv)
 {
     ARG_UNUSED(argc);
     ARG_UNUSED(argv);
 
-    shell_print(sh, "Sampling %u samples for Phase A, B, C current offset...", ADC_MANAGER_CALIB_SAMPLES);
+    shell_print(sh, "Sampling %u zero-current samples per phase (bridge must be off)...",
+                CONFIG_APP_CURRENT_OFFSET_AVG);
 
     int ret = adc_manager_calibrate_offsets();
     if (ret == -EINVAL)
@@ -401,9 +226,14 @@ static int cmd_calibrate_offsets(const struct shell *sh, size_t argc, char **arg
         shell_error(sh, "CALIBRATION FAILED: Excessive offset imbalance between phases (>100mV)!");
         return ret;
     }
+    else if (ret == -EBUSY)
+    {
+        shell_error(sh, "CALIBRATION FAILED: bridge is on, 'motor stop' first");
+        return ret;
+    }
     else if (ret < 0)
     {
-        shell_error(sh, "CALIBRATION FAILED: ADC/DMA not running (Error %d)", ret);
+        shell_error(sh, "CALIBRATION FAILED: ADC interrupt not running (Error %d)", ret);
         return ret;
     }
 

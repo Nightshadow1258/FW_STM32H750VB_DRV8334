@@ -31,6 +31,10 @@
 		//zephyr,flash-controller = &w25q128jv; // test this as well
 		zephyr,flash-controller = &quadspi;
 		zephyr,code-partition = &slot0_partition; /* Primary application XIP target */
+		/* Tightly coupled memories: control loop code and data (no wait
+		 * states, no cache effects). Sections: __itcm_section, __dtcm_*. */
+		zephyr,itcm = &itcm;
+		zephyr,dtcm = &dtcm;
 	};
 
 	leds {
@@ -177,6 +181,7 @@
         /* Control GPIOs */
         nsleep-gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
         drvoff-gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;
+        /* Also TIM1_BKIN (see &pwm1): only read, never configured as GPIO */
         nfault-gpios = <&gpioe 15 GPIO_ACTIVE_LOW>;
     };
 };
@@ -374,6 +379,16 @@
     };
 };
 
+/* nFAULT is open drain */
+&tim1_bkin_pe15 {
+    bias-pull-up;
+};
+
+/* Independent watchdog: reset if the control loop stops (motor_safety.c) */
+&iwdg {
+    status = "okay";
+};
+
 /* Timer Base Configuration */
 &timers1 {
     status = "okay";
@@ -382,9 +397,11 @@
     pwm1: pwm {
         status = "okay";
         compatible = "st,stm32-pwm";
+        /* PE15: DRV8334 nFAULT as TIM1 break input (hardware shutdown) */
         pinctrl-0 = <&tim1_ch1n_pe8 &tim1_ch1_pe9
                      &tim1_ch2n_pe10 &tim1_ch2_pe11
-                     &tim1_ch3n_pe12 &tim1_ch3_pe13>;
+                     &tim1_ch3n_pe12 &tim1_ch3_pe13
+                     &tim1_bkin_pe15>;
         pinctrl-names = "default";
     };
 };

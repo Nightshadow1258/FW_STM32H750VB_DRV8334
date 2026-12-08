@@ -25,6 +25,24 @@ config APP_ENABLE_STM32_HAL
     select USE_STM32_HAL_TIM_EX
     select USE_STM32_HAL_DMA
 
+config APP_CURRENT_OFFSET_AVG
+    int "Current offset moving average length"
+    default 16
+    range 8 32
+    help
+      Number of zero-current (PWM valley) samples averaged per phase for the
+      real-time offset tracking. Must be a power of 2 (8, 16 or 32).
+
+config APP_CURRENT_OFFSET_MIN_TICKS
+    int "Shortest high-side on-time for a valid offset sample (TIM1 ticks)"
+    default 504
+    help
+      A valley sample only counts as zero current if every phase's high-side
+      FET has been on long enough for dead time and CSA settling, and stays
+      on through the ADC sampling. TIM1 runs at 240 MHz: 504 ticks = 2.1 us
+      (800 ns dead time + 1.3 us settling, about 8.4 % duty). Check on the
+      scope and adjust.
+
 config APP_AS5047P_CALIB
     bool "AS5047P characterization capture"
     help

@@ -25,6 +25,7 @@
  */
 #define PARAM_ID_BOARD_INFO     0x0001  /* factory data, see board_info.h */
 #define PARAM_ID_MPS_CALIB      0x0100  /* MPS (AS5047P) calibration LUT */
+#define PARAM_ID_MOTOR_PARAMS   0x0200  /* motor parameters, see motor_params.h */
  
 /* Largest payload a single record may hold */
 #define PARAM_STORE_MAX_PAYLOAD 256

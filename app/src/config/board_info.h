@@ -35,7 +35,12 @@ struct board_info {
 	float amp_gain;     /* current sense amplifier gain in V/V */
 	float vbus_min_v;   /* allowed supply range in V */
 	float vbus_max_v;
+	float vbus_nom_v;   /* nominal bus voltage in V (no VBUS sense on HW 1.0) */
 };
+
+/* Defaults used while a value is 0 (not set) */
+#define BOARD_INFO_DEFAULT_SHUNT_MOHM 1.0f  /* BVN-M-R001 */
+#define BOARD_INFO_DEFAULT_VBUS_NOM_V 12.0f
  
 /**
  * @brief Load the board info from flash. Falls back to defaults (and logs a
@@ -48,6 +53,18 @@ const struct board_info *board_info_get(void);
  
 /** @brief True if the active values come from a valid flash record. */
 bool board_info_valid(void);
+
+/** @brief Shunt resistance in Ohm: stored value, or the 1 mOhm default. */
+float board_info_shunt_ohm(void);
+
+/**
+ * @brief Current amplifier gain in V/V: stored value, or @p fallback (the
+ *        gain programmed into the gate driver) when none is stored.
+ */
+float board_info_amp_gain(float fallback);
+
+/** @brief Nominal bus voltage in V: stored value, or the 12 V default. */
+float board_info_vbus_nom(void);
  
 #endif /* BOARD_INFO_H_ */
  

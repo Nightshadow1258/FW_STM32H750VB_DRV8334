@@ -4,330 +4,449 @@
  */
 
 #include <errno.h>
+#include <string.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/irq.h>
-#include <zephyr/linker/devicetree_regions.h>
-#include <zephyr/toolchain.h>
+#include <zephyr/linker/section_tags.h>
+#include <zephyr/sys/util.h>
 
 #include <stm32h7xx_hal.h>
 #include <stm32h7xx_hal_adc_ex.h>
-#include <stm32h7xx_hal_dma.h>
 
 #include "adc_manager.h"
+#include "board_info.h"
+#include "drv8334.h"
+#include "pwm_timer.h"
 
-#define ADC_BUFFER_SIZE 1
+/*
+ * Positive current = into the motor. With low-side shunts the CSA sees the
+ * current that leaves the motor through the low-side FET, hence -1. Check
+ * with 'motor ident': a positive voltage on phase A must give i_a > 0.
+ */
+#define CURRENT_SIGN (-1.0f)
 
-#define DMA_NOCACHE  Z_GENERIC_SECTION(LINKER_DT_NODE_REGION_NAME(DT_NODELABEL(sram3)))
+/* Plausibility window of a zero-current sample: 1.15..2.15 V (VREF/2 nominal) */
+#define OFFSET_RAW_MIN 22837U
+#define OFFSET_RAW_MAX 42698U
+/* Max spread between the phase offsets: ~100 mV */
+#define OFFSET_MAX_SPREAD 1986U
+/* Consecutive rejected zero-current samples that latch an offset fault */
+#define OFFSET_REJECT_LIMIT 64U
 
-static uint16_t adc1_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
-static uint16_t adc2_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
-static uint16_t adc3_dma_buffer[ADC_BUFFER_SIZE] DMA_NOCACHE __aligned(32);
+#define OFFSET_AVG   CONFIG_APP_CURRENT_OFFSET_AVG
+#define OFFSET_SHIFT LOG2(OFFSET_AVG)
+BUILD_ASSERT(IS_POWER_OF_TWO(OFFSET_AVG), "APP_CURRENT_OFFSET_AVG must be a power of 2");
 
-static struct motor_currents_sample g_latest_currents;
+#define OFFSET_MIN_TICKS CONFIG_APP_CURRENT_OFFSET_MIN_TICKS
 
-#define OFFSET_RAW_MIN 22837U /* ~1150 mV */
-#define OFFSET_RAW_MAX 42698U /* ~2150 mV */
-
-static bool g_offsets_calibrated = false;
+#define ADC3_IRQN DT_IRQN(DT_NODELABEL(adc3))
 
 PINCTRL_DT_DEFINE(DT_NODELABEL(adc1));
-static ADC_HandleTypeDef hadc1;
-static DMA_HandleTypeDef hdma_adc1;
-
 PINCTRL_DT_DEFINE(DT_NODELABEL(adc2));
-static ADC_HandleTypeDef hadc2;
-static DMA_HandleTypeDef hdma_adc2;
-
 PINCTRL_DT_DEFINE(DT_NODELABEL(adc3));
+
+static ADC_HandleTypeDef hadc1;
+static ADC_HandleTypeDef hadc2;
 static ADC_HandleTypeDef hadc3;
-static DMA_HandleTypeDef hdma_adc3;
 
-static int manual_adc_dma_init(DMA_HandleTypeDef *hdma,
-                        ADC_HandleTypeDef *hadc,
-                        DMA_Stream_TypeDef *stream_instance,
-                        uint32_t request)
+/* State used by the ISR: in DTCM, zero wait states */
+static struct {
+	uint16_t ring[ADC_MANAGER_NUM_PHASES][OFFSET_AVG];
+	uint32_t sum[ADC_MANAGER_NUM_PHASES];
+	uint32_t idx;
+	uint32_t fill;
+	uint32_t rejected_in_row;
+	uint16_t offset[ADC_MANAGER_NUM_PHASES];
+	float amps_per_count;
+	struct phase_currents latest;
+	struct adc_manager_stats stats;
+} isr_state __dtcm_bss_section;
+
+static volatile adc_manager_current_hook_t current_hook __dtcm_bss_section;
+static volatile bool reset_request __dtcm_bss_section;
+static volatile bool tracking __dtcm_bss_section;
+static volatile bool calibrated __dtcm_bss_section;
+static volatile bool offset_fault __dtcm_bss_section;
+
+/* ---------------------------------------------------------------------- */
+/* Interrupt (zero latency: no kernel calls in here)                      */
+/* ---------------------------------------------------------------------- */
+
+static __itcm_section void offset_feed(const uint16_t raw[ADC_MANAGER_NUM_PHASES])
 {
-    /* 1. Enable DMA Clocks */
-    if (stream_instance >= DMA1_Stream0 && stream_instance <= DMA1_Stream7)
-    {
-        __HAL_RCC_DMA1_CLK_ENABLE();
-    }
-    else if (stream_instance >= DMA2_Stream0 && stream_instance <= DMA2_Stream7)
-    {
-        __HAL_RCC_DMA2_CLK_ENABLE();
-    }
+	if (reset_request) {
+		memset(isr_state.ring, 0, sizeof(isr_state.ring));
+		memset(isr_state.sum, 0, sizeof(isr_state.sum));
+		isr_state.idx = 0;
+		isr_state.fill = 0;
+		isr_state.rejected_in_row = 0;
+		reset_request = false;
+	}
 
-    /* 2. Configure DMA Stream */
-    hdma->Instance = stream_instance;
-    hdma->Init.Request = request;
-    hdma->Init.Direction = DMA_PERIPH_TO_MEMORY;
-    hdma->Init.PeriphInc = DMA_PINC_DISABLE;
-    hdma->Init.MemInc = DMA_MINC_ENABLE;
-    hdma->Init.PeriphDataAlignment = DMA_PDATAALIGN_HALFWORD;
-    hdma->Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD;
-    hdma->Init.Mode = DMA_CIRCULAR;
-    hdma->Init.Priority = DMA_PRIORITY_HIGH;
-    hdma->Init.FIFOMode = DMA_FIFOMODE_DISABLE;
+	for (int p = 0; p < ADC_MANAGER_NUM_PHASES; p++) {
+		if (raw[p] < OFFSET_RAW_MIN || raw[p] > OFFSET_RAW_MAX) {
+			isr_state.stats.offset_rejected++;
+			if (++isr_state.rejected_in_row >= OFFSET_REJECT_LIMIT) {
+				offset_fault = true;
+			}
+			return;
+		}
+	}
+	isr_state.rejected_in_row = 0;
 
-    if (HAL_DMA_Init(hdma) != HAL_OK)
-    {
-        return -1;
-    }
+	/* Frozen: only a (re)calibration fills the average */
+	if (!tracking && isr_state.fill >= OFFSET_AVG) {
+		return;
+	}
 
-    /* Link DMA handle to ADC handle */
-    __HAL_LINKDMA(hadc, DMA_Handle, *hdma);
+	const uint32_t i = isr_state.idx;
 
-    return 0;
+	for (int p = 0; p < ADC_MANAGER_NUM_PHASES; p++) {
+		isr_state.sum[p] += raw[p];
+		isr_state.sum[p] -= isr_state.ring[p][i];
+		isr_state.ring[p][i] = raw[p];
+	}
+	isr_state.idx = (i + 1U) & (OFFSET_AVG - 1U);
+
+	if (isr_state.fill < OFFSET_AVG) {
+		isr_state.fill++;
+	}
+	if (isr_state.fill >= OFFSET_AVG) {
+		for (int p = 0; p < ADC_MANAGER_NUM_PHASES; p++) {
+			isr_state.offset[p] = (uint16_t)(isr_state.sum[p] >> OFFSET_SHIFT);
+		}
+	}
+
+	isr_state.stats.offset_updates++;
+	isr_state.stats.samples_since_offset = 0;
 }
 
-static int manual_adc_init(ADC_HandleTypeDef *hadc,
-                    ADC_TypeDef *instance,
-                    const struct pinctrl_dev_config *pcfg,
-                    uint32_t channel)
+/* Valley sample with the bridge on: are all high-side on-times long enough? */
+static __itcm_section bool valley_sample_valid(void)
 {
-    int ret;
+	uint32_t ccr[3];
 
-    /* 1. Apply Pin Control from DTS */
-    if (pcfg != NULL)
-    {
-        ret = pinctrl_apply_state(pcfg, PINCTRL_STATE_DEFAULT);
-        if (ret < 0)
-        {
-            return ret;
-        }
-    }
+	pwm_timer_get_duty_ticks(ccr);
+	return ccr[0] >= OFFSET_MIN_TICKS && ccr[1] >= OFFSET_MIN_TICKS &&
+	       ccr[2] >= OFFSET_MIN_TICKS;
+}
 
-    /* 2. Enable ADC Clock */
-    if (instance == ADC1 || instance == ADC2)
-    {
-        __HAL_RCC_ADC12_CLK_ENABLE();
-    }
-#ifdef ADC3
-    else if (instance == ADC3)
-    {
-        __HAL_RCC_ADC3_CLK_ENABLE();
-    }
-#endif
+static __itcm_section void current_path(const uint16_t raw[ADC_MANAGER_NUM_PHASES])
+{
+	struct phase_currents *pc = &isr_state.latest;
+	const float k = isr_state.amps_per_count;
 
-    /* Force Single Ended mode on selected channel */
-    if (channel < 32)
-    {
-        instance->DIFSEL &= ~(1U << channel);
-    }
+	for (int p = 0; p < ADC_MANAGER_NUM_PHASES; p++) {
+		pc->raw[p] = raw[p];
+		pc->i[p] = (float)((int32_t)raw[p] - (int32_t)isr_state.offset[p]) * k;
+	}
+	pc->offsets_valid = calibrated && !offset_fault && isr_state.fill >= OFFSET_AVG;
 
-    /* 3. Configure ADC Instance */
-    hadc->Instance = instance;
-    hadc->Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
-    hadc->Init.Resolution = ADC_RESOLUTION_16B;
-    hadc->Init.ScanConvMode = ADC_SCAN_DISABLE;
-    hadc->Init.EOCSelection = ADC_EOC_SINGLE_CONV;
-    hadc->Init.LowPowerAutoWait = DISABLE;
-    hadc->Init.ContinuousConvMode = DISABLE;
-    hadc->Init.NbrOfConversion = 1;
-    hadc->Init.DiscontinuousConvMode = DISABLE;
+	isr_state.stats.current_samples++;
+	isr_state.stats.samples_since_offset++;
 
-    hadc->Init.ExternalTrigConv = ADC_EXTERNALTRIG_T1_TRGO;
-    hadc->Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
+	adc_manager_current_hook_t hook = current_hook;
 
-    hadc->Init.ConversionDataManagement = ADC_CONVERSIONDATA_DMA_CIRCULAR;
-    hadc->Init.Overrun = ADC_OVR_DATA_OVERWRITTEN;
-    hadc->Init.OversamplingMode = DISABLE;
+	if (hook != NULL) {
+		hook(pc);
+	}
+}
 
-    if (HAL_ADC_Init(hadc) != HAL_OK)
-    {
-        return -1;
-    }
+static __itcm_section void adc3_isr(void)
+{
+	const uint32_t t0 = DWT->CYCCNT;
 
-    hadc->Instance->CR &= ~ADC_CR_DEEPPWD; /* Exit Deep Power Down */
-    hadc->Instance->CR |= ADC_CR_ADVREGEN; /* Enable ADC Internal Regulator */
+	/* All three ADCs start on the same trigger with the same timing */
+	if ((ADC1->ISR & ADC_ISR_EOC) == 0U || (ADC2->ISR & ADC_ISR_EOC) == 0U) {
+		isr_state.stats.not_in_sync++;
+	}
 
-    /* Wait for LDO startup time */
-    k_busy_wait(20);
+	/*
+	 * Reading DR clears EOC (and the ADC3 interrupt request).
+	 * Index = phase = TIM1 channel - 1: A = ADC3 (PC3_C), B = ADC2 (PB1),
+	 * C = ADC1 (PB0), see adc_manager_start().
+	 */
+	const uint16_t raw[ADC_MANAGER_NUM_PHASES] = {
+		(uint16_t)ADC3->DR, (uint16_t)ADC2->DR, (uint16_t)ADC1->DR,
+	};
+	const bool bridge_on = (TIM1->BDTR & TIM_BDTR_MOE) != 0U;
 
-    /* 4. Voltage Regulator and Calibration */
-    if (HAL_ADCEx_Calibration_Start(hadc, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED) != HAL_OK)
-    {
-        return -2;
-    }
+	if (!pwm_timer_counting_down()) {
+		/* Valley: high-sides on, zero shunt current */
+		if (!bridge_on || valley_sample_valid()) {
+			offset_feed(raw);
+		} else {
+			isr_state.stats.offset_skipped++;
+		}
 
-    /* 5. Channel Configuration */
-    ADC_ChannelConfTypeDef sConfig = {0};
-    sConfig.Channel = channel;
-    sConfig.Rank = ADC_REGULAR_RANK_1;
-    sConfig.SamplingTime = ADC_SAMPLETIME_32CYCLES_5;
-    sConfig.OffsetNumber = ADC_OFFSET_NONE;
-    sConfig.SingleDiff = ADC_SINGLE_ENDED;
+		const uint32_t dt = DWT->CYCCNT - t0;
 
-    if (HAL_ADC_ConfigChannel(hadc, &sConfig) != HAL_OK)
-    {
-        return -3;
-    }
+		if (dt > isr_state.stats.max_cycles_offset) {
+			isr_state.stats.max_cycles_offset = dt;
+		}
+		return;
+	}
 
-    return 0;
+	/* Peak: low-sides on, phase currents in the shunts */
+	if (!bridge_on) {
+		offset_feed(raw); /* bridge off: this one is a zero sample too */
+	}
+	current_path(raw);
+
+	const uint32_t dt = DWT->CYCCNT - t0;
+
+	if (dt > isr_state.stats.max_cycles_current) {
+		isr_state.stats.max_cycles_current = dt;
+	}
+}
+
+/* ---------------------------------------------------------------------- */
+/* Setup                                                                  */
+/* ---------------------------------------------------------------------- */
+
+static int adc_init(ADC_HandleTypeDef *hadc, ADC_TypeDef *instance,
+		    const struct pinctrl_dev_config *pcfg, uint32_t channel)
+{
+	int ret = pinctrl_apply_state(pcfg, PINCTRL_STATE_DEFAULT);
+
+	if (ret < 0) {
+		return ret;
+	}
+
+	if (instance == ADC1 || instance == ADC2) {
+		__HAL_RCC_ADC12_CLK_ENABLE();
+	} else {
+		__HAL_RCC_ADC3_CLK_ENABLE();
+	}
+
+	/* Single ended on the selected channel */
+	instance->DIFSEL &= ~(1U << channel);
+
+	hadc->Instance = instance;
+	hadc->Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
+	hadc->Init.Resolution = ADC_RESOLUTION_16B;
+	hadc->Init.ScanConvMode = ADC_SCAN_DISABLE;
+	hadc->Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+	hadc->Init.LowPowerAutoWait = DISABLE;
+	hadc->Init.ContinuousConvMode = DISABLE;
+	hadc->Init.NbrOfConversion = 1;
+	hadc->Init.DiscontinuousConvMode = DISABLE;
+	hadc->Init.ExternalTrigConv = ADC_EXTERNALTRIG_T1_TRGO;
+	hadc->Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
+	/* The ISR reads DR directly, no DMA */
+	hadc->Init.ConversionDataManagement = ADC_CONVERSIONDATA_DR;
+	hadc->Init.Overrun = ADC_OVR_DATA_OVERWRITTEN;
+	hadc->Init.OversamplingMode = DISABLE;
+
+	if (HAL_ADC_Init(hadc) != HAL_OK) {
+		return -EIO;
+	}
+
+	hadc->Instance->CR &= ~ADC_CR_DEEPPWD;
+	hadc->Instance->CR |= ADC_CR_ADVREGEN;
+	k_busy_wait(20); /* LDO start-up */
+
+	if (HAL_ADCEx_Calibration_Start(hadc, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED) != HAL_OK) {
+		return -EIO;
+	}
+
+	ADC_ChannelConfTypeDef ch = {
+		.Channel = channel,
+		.Rank = ADC_REGULAR_RANK_1,
+		.SamplingTime = ADC_SAMPLETIME_32CYCLES_5,
+		.SingleDiff = ADC_SINGLE_ENDED,
+		.OffsetNumber = ADC_OFFSET_NONE,
+	};
+
+	if (HAL_ADC_ConfigChannel(hadc, &ch) != HAL_OK) {
+		return -EIO;
+	}
+
+	return 0;
+}
+
+static void cycle_counter_init(void)
+{
+	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+	DWT->LAR = 0xC5ACCE55; /* unlock (Cortex-M7) */
+	DWT->CYCCNT = 0;
+	DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 }
 
 int adc_manager_start(void)
 {
-    int ret = -1;
-    /* 1. Complete ADC1 hardware configuration */
-    const struct pinctrl_dev_config *pcfg1 = PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc1));
-    ret = manual_adc_init(&hadc1, ADC1, pcfg1, ADC_CHANNEL_9); /* Example: Channel 9 for Phase A current */
-    if (ret < 0)
-    {
-        return ret;
-    }
-    const struct pinctrl_dev_config *pcfg2 = PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc2));
-    ret = manual_adc_init(&hadc2, ADC2, pcfg2, ADC_CHANNEL_5); /* Example: Channel 5 for Phase B current */
-    if (ret < 0)
-    {
-        return ret;
-    }
+	int ret;
 
-    const struct pinctrl_dev_config *pcfg3 = PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc3));
-    ret = manual_adc_init(&hadc3, ADC3, pcfg3, ADC_CHANNEL_1); /* Example: Channel 1 for Phase C current */
-    if (ret < 0)
-    {
-        return ret;
-    }
+	cycle_counter_init();
+	tracking = true;
+	adc_manager_update_scale();
 
-    /* 2. Initialize DMA2 Stream 0 */
-    ret = manual_adc_dma_init(&hdma_adc1, &hadc1, DMA2_Stream0, DMA_REQUEST_ADC1);
-    if (ret < 0)
-    {
-        return ret;
-    }
+	/*
+	 * Schematic: phase A = PC3_C (ADC3 INP1), B = PB1 (ADC2 INP5),
+	 * C = PB0 (ADC1 INP9). Phase A/B/C is driven by TIM1 CH1/CH2/CH3
+	 * (checked with voltage vectors at 0/120/240 deg). The ISR stores the
+	 * results by phase, so ADC3 goes to index 0 and ADC1 to index 2.
+	 */
+	ret = adc_init(&hadc1, ADC1, PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc1)), ADC_CHANNEL_9);
+	if (ret == 0) {
+		ret = adc_init(&hadc2, ADC2, PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc2)),
+			       ADC_CHANNEL_5);
+	}
+	if (ret == 0) {
+		ret = adc_init(&hadc3, ADC3, PINCTRL_DT_DEV_CONFIG_GET(DT_NODELABEL(adc3)),
+			       ADC_CHANNEL_1);
+	}
+	if (ret < 0) {
+		return ret;
+	}
 
-    /* 2. Initialize DMA2 Stream 0 */
-    ret = manual_adc_dma_init(&hdma_adc2, &hadc2, DMA2_Stream1, DMA_REQUEST_ADC2);
-    if (ret < 0)
-    {
-        return ret;
-    }
+	/* ADC1/ADC2 share an interrupt line we do not use */
+	irq_disable(DT_IRQN(DT_NODELABEL(adc1)));
 
-    /* 2. Initialize DMA2 Stream 0 */
-    ret = manual_adc_dma_init(&hdma_adc3, &hadc3, DMA2_Stream2, DMA_REQUEST_ADC3);
-    if (ret < 0)
-    {
-        return ret;
-    }
+	IRQ_DIRECT_CONNECT(ADC3_IRQN, 0, adc3_isr, IRQ_ZERO_LATENCY);
 
-    /* 3. Disable active CPU interrupts on ADC line */
-    irq_disable(DT_IRQN(DT_NODELABEL(adc1)));
-    irq_disable(DT_IRQN(DT_NODELABEL(adc2)));
-    irq_disable(DT_IRQN(DT_NODELABEL(adc3)));
+	/* Armed for the TIM1 TRGO trigger */
+	if (HAL_ADC_Start(&hadc1) != HAL_OK || HAL_ADC_Start(&hadc2) != HAL_OK ||
+	    HAL_ADC_Start(&hadc3) != HAL_OK) {
+		return -EIO;
+	}
 
-    /* 4. Start ADC in Circular DMA mode with 8-sample buffer size */
-    if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc1_dma_buffer, ADC_BUFFER_SIZE) != HAL_OK)
-    {
-        return -4;
-    }
+	ADC3->ISR = ADC_ISR_EOC; /* write 1 to clear */
+	ADC3->IER |= ADC_IER_EOCIE;
+	irq_enable(ADC3_IRQN);
 
-    if (HAL_ADC_Start_DMA(&hadc2, (uint32_t *)adc2_dma_buffer, ADC_BUFFER_SIZE) != HAL_OK)
-    {
-        return -4;
-    }
-
-    if (HAL_ADC_Start_DMA(&hadc3, (uint32_t *)adc3_dma_buffer, ADC_BUFFER_SIZE) != HAL_OK)
-    {
-        return -4;
-    }
-
-    return 0;
+	return 0;
 }
+
+void adc_manager_set_current_hook(adc_manager_current_hook_t hook)
+{
+	current_hook = hook;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Offsets                                                                */
+/* ---------------------------------------------------------------------- */
 
 int adc_manager_calibrate_offsets(void)
 {
-    uint32_t sum_a = 0;
-    uint32_t sum_b = 0;
-    uint32_t sum_c = 0;
+	if (pwm_timer_outputs_enabled()) {
+		return -EBUSY; /* needs zero current: bridge off */
+	}
 
-    /* Ensure DMA circular sampling is active */
-    if ((hadc1.Instance->CR & ADC_CR_ADSTART) == 0)
-    {
-        return -EAGAIN;
-    }
+	const uint32_t rejected_before = isr_state.stats.offset_rejected;
 
-    for (uint32_t i = 0; i < ADC_MANAGER_CALIB_SAMPLES; i++)
-    {
-        /* Wait for next DMA write / Timer trigger cycle */
-        k_busy_wait(50);
+	calibrated = false;
+	offset_fault = false;
+	reset_request = true;
 
-        sum_a += adc1_dma_buffer[0];
-        sum_b += adc2_dma_buffer[0];
-        sum_c += adc3_dma_buffer[0];
-    }
+	/* 40 kHz with the bridge off: OFFSET_AVG samples take < 1 ms */
+	for (int ms = 0; ms < 20; ms++) {
+		k_msleep(1);
+		if (!reset_request && isr_state.fill >= OFFSET_AVG) {
+			break;
+		}
+	}
 
-    uint16_t avg_a = (uint16_t)(sum_a / ADC_MANAGER_CALIB_SAMPLES);
-    uint16_t avg_b = (uint16_t)(sum_b / ADC_MANAGER_CALIB_SAMPLES);
-    uint16_t avg_c = (uint16_t)(sum_c / ADC_MANAGER_CALIB_SAMPLES);
+	if (reset_request || isr_state.fill < OFFSET_AVG) {
+		/* The ISR ran but threw the samples away: outside the window */
+		return isr_state.stats.offset_rejected != rejected_before ? -EINVAL
+									    : -ETIMEDOUT;
+	}
 
-    /* Sanity Check 1: Symmetric offset window check [1.15V to 2.15V] */
-    if (avg_a < OFFSET_RAW_MIN || avg_a > OFFSET_RAW_MAX ||
-        avg_b < OFFSET_RAW_MIN || avg_b > OFFSET_RAW_MAX ||
-        avg_c < OFFSET_RAW_MIN || avg_c > OFFSET_RAW_MAX)
-    {
-        g_offsets_calibrated = false;
-        return -EINVAL;
-    }
+	uint16_t off[ADC_MANAGER_NUM_PHASES];
+	uint16_t lo = UINT16_MAX;
+	uint16_t hi = 0;
 
-    /* Sanity Check 2: Phase-to-phase imbalance check (max 100mV spread between sense lines) */
-    uint16_t max_val = avg_a > avg_b ? (avg_a > avg_c ? avg_a : avg_c) : (avg_b > avg_c ? avg_b : avg_c);
-    uint16_t min_val = avg_a < avg_b ? (avg_a < avg_c ? avg_a : avg_c) : (avg_b < avg_c ? avg_b : avg_c);
-    if ((max_val - min_val) > 1986U) /* 1986 counts = ~100 mV */
-    {
-        g_offsets_calibrated = false;
-        return -EILSEQ;
-    }
+	adc_manager_get_offsets(off);
+	for (int p = 0; p < ADC_MANAGER_NUM_PHASES; p++) {
+		lo = MIN(lo, off[p]);
+		hi = MAX(hi, off[p]);
+	}
+	if (hi - lo > OFFSET_MAX_SPREAD) {
+		return -EILSEQ;
+	}
 
-    /* Store offsets in global structure */
-    g_latest_currents.raw_offset_a = avg_a;
-    g_latest_currents.raw_offset_b = avg_b;
-    g_latest_currents.raw_offset_c = avg_c;
-    g_offsets_calibrated = true;
-
-    return 0;
+	calibrated = true;
+	return 0;
 }
-
 
 bool adc_manager_offsets_valid(void)
 {
-    return g_offsets_calibrated;
+	return calibrated && !offset_fault;
 }
+
+bool adc_manager_offset_fault(void)
+{
+	return offset_fault;
+}
+
+void adc_manager_set_offset_tracking(bool enable)
+{
+	tracking = enable;
+}
+
+bool adc_manager_offset_tracking(void)
+{
+	return tracking;
+}
+
+void adc_manager_update_scale(void)
+{
+	const float gain = board_info_amp_gain(DRV8334_CSA_GAIN_VV);
+	const float shunt = board_info_shunt_ohm();
+	const float volts_per_count = (ADC_MANAGER_VREF_MV / 1000.0f) / ADC_MANAGER_FULL_SCALE;
+
+	isr_state.amps_per_count = CURRENT_SIGN * volts_per_count / (gain * shunt);
+}
+
+float adc_manager_amps_per_count(void)
+{
+	return isr_state.amps_per_count;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Readout                                                                */
+/* ---------------------------------------------------------------------- */
 
 void adc_manager_get_raw(uint16_t out[ADC_MANAGER_NUM_PHASES])
 {
-    out[0] = adc1_dma_buffer[0];
-    out[1] = adc2_dma_buffer[0];
-    out[2] = adc3_dma_buffer[0];
+	memcpy(out, isr_state.latest.raw, sizeof(isr_state.latest.raw));
+}
+
+void adc_manager_get_currents(float out[ADC_MANAGER_NUM_PHASES])
+{
+	memcpy(out, isr_state.latest.i, sizeof(isr_state.latest.i));
 }
 
 void adc_manager_get_offsets(uint16_t out[ADC_MANAGER_NUM_PHASES])
 {
-    out[0] = g_latest_currents.raw_offset_a;
-    out[1] = g_latest_currents.raw_offset_b;
-    out[2] = g_latest_currents.raw_offset_c;
+	memcpy(out, isr_state.offset, sizeof(isr_state.offset));
 }
 
-int adc_manager_read_single(uint8_t adc_num, uint32_t *out)
+void adc_manager_get_stats(struct adc_manager_stats *out)
 {
-    ADC_HandleTypeDef *hadc;
+	*out = isr_state.stats;
+}
 
-    switch (adc_num)
-    {
-    case 1: hadc = &hadc1; break;
-    case 2: hadc = &hadc2; break;
-    case 3: hadc = &hadc3; break;
-    default: return -EINVAL;
-    }
+void adc_manager_reset_stats(void)
+{
+	/* Not atomic against the ISR: counters may lose one increment */
+	memset(&isr_state.stats, 0, sizeof(isr_state.stats));
+}
 
-    HAL_ADC_Start(hadc);
-    if (HAL_ADC_PollForConversion(hadc, 10) != HAL_OK)
-    {
-        return -EIO;
-    }
-    *out = HAL_ADC_GetValue(hadc);
-    return 0;
+uint32_t adc_manager_heartbeat(void)
+{
+	return isr_state.stats.current_samples;
+}
+
+void adc_manager_irq_enable(bool enable)
+{
+	if (enable) {
+		irq_enable(ADC3_IRQN);
+	} else {
+		irq_disable(ADC3_IRQN);
+	}
 }

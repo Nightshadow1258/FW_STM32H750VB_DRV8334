@@ -21,11 +21,13 @@ target_sources(app PRIVATE
 
     # platform
     src/platform/qspi_fixup.c
+    src/platform/itcm_load.c
 
     # config: persistent parameters
     src/config/param_store.c
     src/config/board_info.c
     src/config/mps_calib.c
+    src/config/motor_params.c
 
     # sensors
     src/sensors/as5047p.c
@@ -41,6 +43,9 @@ target_sources(app PRIVATE
     src/motor/drv8334_shell.c
     src/motor/foc_controller.c
     src/motor/foc_shell.c
+    src/motor/motor_safety.c
+    src/motor/motor_ident.c
+    src/motor/motor_shell.c
 
     # comm
     src/comm/tja1043.c

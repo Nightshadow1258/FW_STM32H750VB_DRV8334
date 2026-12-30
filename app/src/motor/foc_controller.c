@@ -38,6 +38,10 @@ static struct {
 	volatile bool angle_set;   /* thread asks the ISR to jump to angle_req */
 	volatile float angle_req;
 	volatile float i_ref;
+	volatile float id_ref;     /* TORQUE */
+	volatile float iq_ref;
+	float iq_lim;              /* Iq after the speed limiter */
+	float speed_limit;         /* rad/s mechanical */
 	float kp;
 	float ki;
 	float integ_d;
@@ -53,6 +57,7 @@ static struct {
 	uint32_t enc_last;
 	int32_t enc_pos;
 	float elec_angle;
+	float speed_mech;          /* rad/s, filtered */
 
 	uint32_t oc_count;
 	float i[3];
@@ -106,6 +111,12 @@ static __itcm_section void track_encoder(const struct motor_params *mp)
 	ctl.enc_pos += delta;
 	ctl.enc_last = counts;
 
+	/* Speed: counts per sample, low-pass filtered */
+	const float alpha = LOOP_DT_S / FOC_SPEED_FILTER_S;
+	const float w = (float)delta * (TWO_PI_F / (float)cpr / LOOP_DT_S);
+
+	ctl.speed_mech += alpha * (w - ctl.speed_mech);
+
 	if (mp->valid & MOTOR_PARAM_VALID_ENCODER) {
 		float mech = as5047p_abi_mech_angle_rad(counts);
 		float e = (float)mp->enc_direction * mech * (float)mp->pole_pairs -
@@ -145,11 +156,14 @@ static __itcm_section float dt_comp(float i)
 	return ctl.dt_comp * x;
 }
 
-/* Two PI controllers in the frame of the vector angle (c, s) */
-static __itcm_section void current_vector(const struct phase_currents *pc, float c, float s)
+/*
+ * Two PI controllers in the frame of the angle (c, s): d set point id, q set
+ * point iq. The dead-time compensation uses the commanded phase currents.
+ */
+static __itcm_section void current_loop(float c, float s, float id, float iq)
 {
-	const float e_d = ctl.i_ref - ctl.i_vec;
-	const float e_q = -ctl.i_q;
+	const float e_d = id - ctl.i_vec;
+	const float e_q = iq - ctl.i_q;
 
 	ctl.integ_d += ctl.ki * e_d * LOOP_DT_S;
 	ctl.integ_q += ctl.ki * e_q * LOOP_DT_S;
@@ -169,9 +183,33 @@ static __itcm_section void current_vector(const struct phase_currents *pc, float
 	}
 	ctl.v_mag = sqrtf(v_d * v_d + v_q * v_q);
 
-	const float comp[3] = {dt_comp(pc->i[0]), dt_comp(pc->i[1]), dt_comp(pc->i[2])};
+	/* Commanded phase currents: inverse Park, inverse Clarke */
+	const float ia = id * c - iq * s;
+	const float ib = id * s + iq * c;
+	const float comp[3] = {dt_comp(ia), dt_comp(-0.5f * ia + SQRT3_2 * ib),
+			       dt_comp(-0.5f * ia - SQRT3_2 * ib)};
 
 	write_alpha_beta(v_d * c - v_q * s, v_d * s + v_q * c, comp);
+}
+
+/*
+ * Iq reduced linearly to 0 between the speed limit and (1 + band) * limit.
+ * dir: encoder direction, so that w has the sign positive Iq turns towards.
+ */
+static __itcm_section float limit_iq(float iq, int8_t dir)
+{
+	const float w = (float)dir * ctl.speed_mech;
+
+	/* Only limit torque that drives the motor faster in its direction */
+	if (iq * w <= 0.0f) {
+		return iq;
+	}
+	const float over = (fabsf(w) - ctl.speed_limit) / (FOC_SPEED_LIMIT_BAND * ctl.speed_limit);
+
+	if (over <= 0.0f) {
+		return iq;
+	}
+	return over >= 1.0f ? 0.0f : iq * (1.0f - over);
 }
 
 static __itcm_section void measurement_helpers(void)
@@ -233,9 +271,15 @@ static __itcm_section void control_hook(const struct phase_currents *pc)
 		ctl.angle = ctl.angle_req;
 		ctl.angle_set = false;
 	}
-	if (ctl.mode != FOC_MODE_OFF) {
-		ctl.angle = wrap_2pi(ctl.angle + ctl.speed * LOOP_DT_S);
+	if (ctl.mode == FOC_MODE_TORQUE) {
+		/* Rotor angle at the centre of the next PWM period */
+		const float w_e = (float)mp->enc_direction * (float)mp->pole_pairs * ctl.speed_mech;
 
+		ctl.angle = wrap_2pi(ctl.elec_angle + w_e * FOC_ANGLE_DELAY_SAMPLES * LOOP_DT_S);
+	} else if (ctl.mode != FOC_MODE_OFF) {
+		ctl.angle = wrap_2pi(ctl.angle + ctl.speed * LOOP_DT_S);
+	}
+	if (ctl.mode != FOC_MODE_OFF) {
 		const float c = arm_cos_f32(ctl.angle);
 		const float s = arm_sin_f32(ctl.angle);
 		/* Clarke, then the component along the vector angle */
@@ -245,8 +289,11 @@ static __itcm_section void control_hook(const struct phase_currents *pc)
 		ctl.i_vec = i_alpha * c + i_beta * s;
 		ctl.i_q = -i_alpha * s + i_beta * c;
 
-		if (ctl.mode == FOC_MODE_CURRENT_VECTOR) {
-			current_vector(pc, c, s);
+		if (ctl.mode == FOC_MODE_TORQUE) {
+			ctl.iq_lim = limit_iq(ctl.iq_ref, mp->enc_direction);
+			current_loop(c, s, ctl.id_ref, ctl.iq_lim);
+		} else if (ctl.mode == FOC_MODE_CURRENT_VECTOR) {
+			current_loop(c, s, ctl.i_ref, 0.0f);
 		} else {
 			static const float no_comp[3];
 
@@ -270,6 +317,7 @@ int foc_init(void)
 	ctl.dt_comp = (float)PWM_TIMER_DEAD_TIME_NS * 1e-9f * 20000.0f * ctl.vbus;
 	ctl.pwm_arr = (float)LL_TIM_GetAutoReload(pwm_timer_get_instance());
 	ctl.enc_last = as5047p_abi_counts();
+	ctl.speed_limit = FOC_SPEED_LIMIT_RPM_DEFAULT * (TWO_PI_F / 60.0f);
 	adc_manager_set_current_hook(control_hook);
 	return 0;
 }
@@ -330,6 +378,7 @@ int foc_current_vector(float i_ref, float angle, float speed, float kp, float ki
 	}
 
 	const bool was_voltage = running() && ctl.mode == FOC_MODE_VOLTAGE_VECTOR;
+	const bool was_torque = running() && ctl.mode == FOC_MODE_TORQUE;
 
 	if (running() && ctl.mode == FOC_MODE_CURRENT_VECTOR) {
 		ctl.kp = kp;
@@ -350,6 +399,8 @@ int foc_current_vector(float i_ref, float angle, float speed, float kp, float ki
 	if (was_voltage) {
 		integ_d = ctl.v_mag - 4.0f / 3.0f * ctl.dt_comp;
 		integ_d = integ_d > 0.0f ? integ_d : 0.0f;
+	}
+	if (was_voltage || was_torque) {
 		ctl.mode = FOC_MODE_OFF;
 	}
 	ctl.kp = kp;
@@ -359,7 +410,7 @@ int foc_current_vector(float i_ref, float angle, float speed, float kp, float ki
 	ctl.integ_q = 0.0f;
 	set_angle_speed(angle, speed);
 
-	if (was_voltage) {
+	if (was_voltage || was_torque) {
 		ctl.mode = FOC_MODE_CURRENT_VECTOR;
 		return 0;
 	}
@@ -396,6 +447,65 @@ void foc_current_vector_update(float i_ref, float angle, float speed)
 	set_angle_speed(angle, speed);
 }
 
+int foc_torque(float iq, float id, float kp, float ki)
+{
+	const struct motor_params *mp = motor_params_get();
+	const uint32_t need = MOTOR_PARAM_VALID_ENCODER | MOTOR_PARAM_VALID_POLE_PAIRS;
+
+	if (!(ki > 0.0f) || kp < 0.0f) {
+		return -EINVAL;
+	}
+	if ((mp->valid & need) != need) {
+		return -ENODATA;
+	}
+	if (running() && ctl.mode == FOC_MODE_TORQUE) {
+		ctl.kp = kp;
+		ctl.ki = ki;
+		foc_torque_update(iq, id);
+		return 0;
+	}
+
+	/* From another mode: stop driving, reset the controllers, start over */
+	const bool was_running = running();
+
+	ctl.mode = FOC_MODE_OFF;
+	ctl.kp = kp;
+	ctl.ki = ki;
+	ctl.integ_d = 0.0f;
+	ctl.integ_q = 0.0f;
+	ctl.iq_lim = 0.0f;
+	ctl.v_mag = 0.0f;
+	foc_torque_update(iq, id);
+
+	if (was_running) {
+		ctl.mode = FOC_MODE_TORQUE;
+		return 0;
+	}
+	return start(FOC_MODE_TORQUE);
+}
+
+void foc_torque_update(float iq, float id)
+{
+	ctl.iq_ref = iq;
+	ctl.id_ref = id;
+}
+
+void foc_set_speed_limit_rpm(float rpm)
+{
+	rpm = rpm < 1.0f ? 1.0f : (rpm > FOC_SPEED_LIMIT_RPM_MAX ? FOC_SPEED_LIMIT_RPM_MAX : rpm);
+	ctl.speed_limit = rpm * (TWO_PI_F / 60.0f);
+}
+
+float foc_get_speed_limit_rpm(void)
+{
+	return ctl.speed_limit * (60.0f / TWO_PI_F);
+}
+
+float foc_speed_rpm(void)
+{
+	return ctl.speed_mech * (60.0f / TWO_PI_F);
+}
+
 void foc_stop(void)
 {
 	ctl.mode = FOC_MODE_OFF;
@@ -420,6 +530,11 @@ void foc_get_telemetry(struct foc_telemetry *t)
 	t->i_ref = ctl.i_ref;
 	t->i_vec = ctl.i_vec;
 	t->i_q = ctl.i_q;
+	t->id_ref = ctl.id_ref;
+	t->iq_ref = ctl.iq_ref;
+	t->iq_limited = ctl.iq_lim;
+	t->speed_rpm = foc_speed_rpm();
+	t->speed_limit_rpm = foc_get_speed_limit_rpm();
 	t->dt_comp = ctl.dt_comp;
 	t->angle_cmd = ctl.angle;
 	t->speed_cmd = ctl.speed;

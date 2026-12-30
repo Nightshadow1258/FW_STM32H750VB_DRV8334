@@ -74,7 +74,8 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "Offsets     : %u %u %u counts, %s, tracking %s", off[0], off[1],
 		    off[2], adc_manager_offsets_valid() ? "valid" : "NOT VALID",
 		    adc_manager_offset_tracking() ? "on" : "off");
-	static const char *const modes[] = {"off", "voltage vector", "current vector"};
+	static const char *const modes[] = {"off", "voltage vector", "current vector",
+					    "torque (FOC)"};
 
 	shell_print(sh, "Output      : %s, |V| %.3f V at %.1f deg, %.2f Hz",
 		    modes[t.mode], (double)t.v_mag,
@@ -83,6 +84,13 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 		shell_print(sh, "Current vec.: d %.3f A (set %.3f A), q %.3f A (set 0)",
 			    (double)t.i_vec, (double)t.i_ref, (double)t.i_q);
 	}
+	if (t.mode == FOC_MODE_TORQUE) {
+		shell_print(sh, "FOC currents: d %.3f A (set %.3f A), q %.3f A (set %.3f A, "
+			    "after speed limiter %.3f A)", (double)t.i_vec, (double)t.id_ref,
+			    (double)t.i_q, (double)t.iq_ref, (double)t.iq_limited);
+	}
+	shell_print(sh, "Speed       : %.0f rpm (limit %.0f rpm in torque mode)",
+		    (double)t.speed_rpm, (double)t.speed_limit_rpm);
 	shell_print(sh, "Encoder     : %u counts, position %d, electrical %.1f deg",
 		    t.enc_counts, t.enc_position, (double)(t.elec_angle * RAD2DEG));
 	shell_print(sh, "Vbus (nom.) : %.1f V", (double)t.vbus);
@@ -192,6 +200,62 @@ static int cmd_ivector(const struct shell *sh, size_t argc, char **argv)
 	}
 	shell_print(sh, "Current vector %.2f A at %.1f deg, %.2f Hz ('motor stop' to end)",
 		    (double)i, (double)deg, (double)hz);
+	return 0;
+}
+
+/* motor torque <Iq A> [Id A]: closed current loop with the encoder angle */
+static int cmd_torque(const struct shell *sh, size_t argc, char **argv)
+{
+	const struct motor_params *p = motor_params_get();
+	const uint32_t need = MOTOR_PARAM_VALID_R | MOTOR_PARAM_VALID_ENCODER |
+			      MOTOR_PARAM_VALID_POLE_PAIRS;
+	float iq, id = 0.0f;
+
+	if (parse_float(argv[1], &iq) || (argc > 2 && parse_float(argv[2], &id))) {
+		shell_error(sh, "Use: motor torque <Iq A> [Id A]");
+		return -EINVAL;
+	}
+	if ((p->valid & need) != need) {
+		shell_error(sh, "Motor not identified: run 'motor ident run', 'motor ident sweep' "
+			    "and apply both");
+		return -ENODATA;
+	}
+	if (sqrtf(iq * iq + id * id) > 0.8f * p->i_max_a) {
+		shell_error(sh, "Above 80 %% of the current limit (%.2f A)", (double)p->i_max_a);
+		return -EINVAL;
+	}
+
+	float kp, ki;
+
+	foc_ivec_gains(p->r_phase_ohm, (p->valid & MOTOR_PARAM_VALID_L) ? p->l_phase_h : 0.0f,
+		       &kp, &ki);
+
+	int ret = foc_torque(iq, id, kp, ki);
+
+	if (ret < 0) {
+		shell_error(sh, "Cannot start: %d (-1 fault, -11 offsets, -5 nFAULT)", ret);
+		return ret;
+	}
+	shell_print(sh, "Torque mode: Iq %.2f A, Id %.2f A, speed limit %.0f rpm "
+		    "('motor stop' to end)", (double)iq, (double)id,
+		    (double)foc_get_speed_limit_rpm());
+	return 0;
+}
+
+static int cmd_speedlimit(const struct shell *sh, size_t argc, char **argv)
+{
+	float rpm;
+
+	if (argc > 1) {
+		if (parse_float(argv[1], &rpm) || rpm < 1.0f || rpm > FOC_SPEED_LIMIT_RPM_MAX) {
+			shell_error(sh, "Use: motor speedlimit [rpm] (1..%.0f)",
+				    (double)FOC_SPEED_LIMIT_RPM_MAX);
+			return -EINVAL;
+		}
+		foc_set_speed_limit_rpm(rpm);
+	}
+	shell_print(sh, "Speed limit %.0f rpm in torque mode (RAM only), now %.0f rpm",
+		    (double)foc_get_speed_limit_rpm(), (double)foc_speed_rpm());
 	return 0;
 }
 
@@ -597,6 +661,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_motor,
 	SHELL_CMD_ARG(vector, NULL, "Voltage vector: vector <V> <deg> [Hz]", cmd_vector, 3, 1),
 	SHELL_CMD_ARG(ivector, NULL, "Current vector: ivector <A> <deg> [Hz] (needs R)",
 		      cmd_ivector, 3, 1),
+	SHELL_CMD_ARG(torque, NULL, "Closed current loop (FOC): torque <Iq A> [Id A]",
+		      cmd_torque, 2, 1),
+	SHELL_CMD_ARG(speedlimit, NULL, "Speed limit of the torque mode: speedlimit [rpm]",
+		      cmd_speedlimit, 1, 1),
 	SHELL_CMD_ARG(dtcomp, NULL, "Dead-time compensation: dtcomp [V]", cmd_dtcomp, 1, 1),
 	SHELL_CMD_ARG(timeout, NULL, "Setpoint timeout: timeout <ms> (0 = off)", cmd_timeout, 2, 0),
 	SHELL_CMD(adc, &sub_adc, "Current sampling statistics and ISR run time", cmd_adc),

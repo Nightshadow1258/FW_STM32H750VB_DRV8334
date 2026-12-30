@@ -19,10 +19,16 @@
  *                       vector angle: d along it (set point i_ref), q across
  *                       it (set point 0), plus dead-time compensation. This
  *                       is the FOC current loop with an open-loop angle.
+ *        TORQUE         closed current loop (FOC): the same PI controllers in
+ *                       the rotor frame, angle from the encoder. Iq makes
+ *                       torque, Id is normally 0. A speed limiter reduces Iq
+ *                       above the speed limit (an unloaded motor would run up).
  *   4. feeds the measurement helpers used by motor_ident.c (averaging,
  *      step-response capture).
  *
- * The closed current loop (FOC) will be added here as another mode.
+ * The dead-time compensation follows the commanded current, not the measured
+ * one: the measured current is noisy around zero and made the compensation
+ * flip at 20 kHz (audible).
  */
 
 #ifndef FOC_CONTROLLER_H_
@@ -41,6 +47,7 @@ enum foc_mode {
 	FOC_MODE_OFF = 0,
 	FOC_MODE_VOLTAGE_VECTOR,
 	FOC_MODE_CURRENT_VECTOR,
+	FOC_MODE_TORQUE,
 };
 
 /* Current loop bandwidth of CURRENT_VECTOR (PI with kp = w*L, ki = w*R) */
@@ -50,6 +57,19 @@ enum foc_mode {
 /* Dead-time compensation: linear in the phase current within +-band */
 #define FOC_DT_COMP_BAND_A 0.5f
 
+/* TORQUE: speed limit at start-up, and how far above it Iq reaches 0 */
+#define FOC_SPEED_LIMIT_RPM_DEFAULT 1000.0f
+#define FOC_SPEED_LIMIT_RPM_MAX     5000.0f
+#define FOC_SPEED_LIMIT_BAND        0.2f   /* fraction of the limit */
+/* Speed estimate: low-pass time constant */
+#define FOC_SPEED_FILTER_S          0.005f
+/*
+ * Angle latency in TORQUE mode, in samples: the current is sampled, the
+ * new duty is preloaded and becomes active at the next update, and is then
+ * applied for one period (centre one half period later).
+ */
+#define FOC_ANGLE_DELAY_SAMPLES     1.5f
+
 struct foc_telemetry {
 	enum foc_mode mode;
 	float i[3];            /* A */
@@ -57,6 +77,11 @@ struct foc_telemetry {
 	float i_ref;           /* CURRENT_VECTOR set point, A */
 	float i_vec;           /* current along the vector angle (d), A */
 	float i_q;             /* current across the vector angle (q), A */
+	float id_ref;          /* TORQUE set points, A */
+	float iq_ref;
+	float iq_limited;      /* Iq after the speed limiter, A */
+	float speed_rpm;       /* mechanical, from the encoder (filtered) */
+	float speed_limit_rpm;
 	float dt_comp;         /* dead-time compensation, V per phase */
 	float angle_cmd;       /* commanded electrical angle, rad */
 	float speed_cmd;       /* rad/s electrical */
@@ -102,6 +127,30 @@ void foc_voltage_vector_update(float v_mag, float angle, float speed);
 int foc_current_vector(float i_ref, float angle, float speed, float kp, float ki);
 
 void foc_current_vector_update(float i_ref, float angle, float speed);
+
+/**
+ * @brief Closed current loop (FOC) with the angle from the encoder. Arms the
+ *        bridge if needed; from another running mode it restarts the PI
+ *        controllers. Needs valid encoder parameters (offset, direction, pole
+ *        pairs).
+ *
+ * @param iq  torque current, A (sign = direction)
+ * @param id  field current, A (normally 0)
+ * @param kp, ki  see foc_ivec_gains()
+ * @return 0, -EINVAL for a bad gain, -ENODATA without encoder parameters,
+ *         or the motor_safety_arm() error.
+ */
+int foc_torque(float iq, float id, float kp, float ki);
+
+/** @brief Change the set points of a running TORQUE mode. */
+void foc_torque_update(float iq, float id);
+
+/** @brief Speed limit of the TORQUE mode, rpm (mechanical, both directions). */
+void foc_set_speed_limit_rpm(float rpm);
+float foc_get_speed_limit_rpm(void);
+
+/** @brief Filtered mechanical speed from the encoder, rpm. */
+float foc_speed_rpm(void);
 
 /**
  * @brief PI gains for the current loop from the phase resistance and

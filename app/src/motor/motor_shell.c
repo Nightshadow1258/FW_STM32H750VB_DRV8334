@@ -461,6 +461,105 @@ static int cmd_ident_apply(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
+static int cmd_ident_sweep(const struct shell *sh, size_t argc, char **argv)
+{
+	float i = MOTOR_SWEEP_I_DEFAULT;
+
+	if (argc > 1 && parse_float(argv[1], &i)) {
+		shell_error(sh, "Use: motor ident sweep [current A]");
+		return -EINVAL;
+	}
+
+	int ret = motor_ident_sweep_start(i);
+
+	if (ret == -EBUSY) {
+		shell_error(sh, "Identification or sweep already running");
+	} else if (ret == -EINVAL) {
+		shell_error(sh, "Current 0 < I <= %.1f A", (double)IDENT_I_MAX);
+	} else if (ret == -ENODATA) {
+		shell_error(sh, "Needs pole pairs, encoder and R: 'motor ident run' + 'apply'");
+	} else {
+		shell_warn(sh, "Sweep at %.2f A started: one turn forward and back, about "
+			       "1 min, keep clear. Result: 'motor ident sweepshow'",
+			   (double)i);
+	}
+	return ret;
+}
+
+static int cmd_ident_sweepshow(const struct shell *sh, size_t argc, char **argv)
+{
+	const struct motor_sweep_result *r = motor_ident_sweep_result();
+
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	if (motor_ident_running()) {
+		shell_print(sh, "Running (%u/%u forward, %u/%u back)", r->n_fwd,
+			    MOTOR_SWEEP_POINTS, r->n_back, MOTOR_SWEEP_POINTS);
+		return 0;
+	}
+	if (!r->done) {
+		shell_print(sh, "No sweep yet: 'motor ident sweep'");
+		return 0;
+	}
+	if (!r->ok) {
+		shell_error(sh, "Sweep failed: %s (after %u forward, %u back points)", r->error,
+			    r->n_fwd, r->n_back);
+		return -EIO;
+	}
+
+	shell_print(sh, "Current       : %.2f A, %u pole pairs, direction %+d", (double)r->i_test,
+		    r->pole_pairs, r->direction);
+	shell_print(sh, "Offset error  : %+.1f deg el. (commanded - measured, mean over the turn)",
+		    (double)(r->offset_err * RAD2DEG));
+	shell_print(sh, "Friction lag  : %.1f deg el. (half forward/back difference)",
+		    (double)(r->friction * RAD2DEG));
+	shell_print(sh, "Nonlinearity  : %.1f deg el. p-p, %.1f rms, once per turn %.1f at %.0f deg mech.",
+		    (double)(r->nl_pp * RAD2DEG), (double)(r->nl_rms * RAD2DEG),
+		    (double)(r->nl_h1_amp * RAD2DEG), (double)(r->nl_h1_phase_rad * RAD2DEG));
+	shell_print(sh, "Offset        : %.2f -> %.2f deg el. ('motor ident sweepapply')",
+		    (double)(r->offset_rad * RAD2DEG), (double)(r->offset_new_rad * RAD2DEG));
+	shell_print(sh, "");
+	shell_print(sh, "  k,  abi_deg,  lin_deg,  lut_deg,  e_fwd,  e_back,   mean,   half");
+	for (int k = 0; k < MOTOR_SWEEP_POINTS; k++) {
+		struct motor_sweep_point pt;
+
+		if (motor_ident_sweep_point(k, &pt) < 0) {
+			break;
+		}
+		float lut = pt.lin_deg - pt.abi_deg;
+
+		if (lut > 180.0f) {
+			lut -= 360.0f;
+		} else if (lut < -180.0f) {
+			lut += 360.0f;
+		}
+		shell_print(sh, "%3d, %8.3f, %8.3f, %8.3f, %6.1f, %7.1f, %6.1f, %6.1f", k,
+			    (double)pt.abi_deg, (double)pt.lin_deg, (double)lut, (double)pt.e_fwd,
+			    (double)pt.e_back, (double)pt.mean, (double)pt.half);
+	}
+	return 0;
+}
+
+static int cmd_ident_sweepapply(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+
+	int ret = motor_ident_sweep_apply();
+
+	if (ret == -ENODATA) {
+		shell_error(sh, "No successful sweep");
+	} else if (ret == -ESTALE) {
+		shell_error(sh, "Encoder parameters changed since the sweep (already applied?): "
+				"run the sweep again");
+	} else {
+		shell_print(sh, "Offset %.2f deg el. applied. Store with 'motor param save'",
+			    (double)(motor_ident_sweep_result()->offset_new_rad * RAD2DEG));
+	}
+	return ret;
+}
+
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_offsets,
 	SHELL_CMD(cal, NULL, "Recalibrate (bridge off)", cmd_offsets_cal),
 	SHELL_CMD_ARG(track, NULL, "Real-time tracking: track on|off", cmd_offsets_track, 2, 0),
@@ -478,6 +577,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_ident,
 	SHELL_CMD_ARG(run, NULL, "Measure R, L, pole pairs, encoder: run [A]", cmd_ident_run, 1, 1),
 	SHELL_CMD(show, NULL, "Show the last result", cmd_ident_show),
 	SHELL_CMD(apply, NULL, "Use the result (then 'motor param save')", cmd_ident_apply),
+	SHELL_CMD_ARG(sweep, NULL, "Encoder check over one turn: sweep [A]", cmd_ident_sweep, 1, 1),
+	SHELL_CMD(sweepshow, NULL, "Show the sweep result and table", cmd_ident_sweepshow),
+	SHELL_CMD(sweepapply, NULL, "Use the sweep offset (then 'motor param save')",
+		  cmd_ident_sweepapply),
 	SHELL_SUBCMD_SET_END
 );
 

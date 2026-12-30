@@ -2,3 +2,6 @@
 zephyr
 keys/
 *.pem
+.venv/
+tools/magnet_sim/output/
+__pycache__/

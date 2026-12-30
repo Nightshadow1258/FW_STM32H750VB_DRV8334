@@ -28,26 +28,22 @@ static const struct spi_config spi_cfg = {
 	.slave = 0,
 };
 
-struct as5047p_reg_map {
-	uint16_t addr;
-	const char *name;
-};
+/* A register read is two frames: keep other threads (capture) out in between */
+static K_MUTEX_DEFINE(bus_lock);
 
-static const struct as5047p_reg_map reg_list[] = {
+const struct as5047p_reg_map as5047p_regs[] = {
 	{AS5047P_REG_ERRFL, "ERRFL"},
-	{AS5047P_REG_SETTINGS1, "SETTINGS1"},
-	{AS5047P_REG_SETTINGS2, "SETTINGS2"},
-	{AS5047P_REG_ABIBIN, "ABIBIN"},
-	{AS5047P_REG_ABIRES, "ABIRES"},
+	{AS5047P_REG_PROG, "PROG"},
 	{AS5047P_REG_ZPOSM, "ZPOSM"},
 	{AS5047P_REG_ZPOSL, "ZPOSL"},
-	{AS5047P_REG_SETTINGS3, "SETTINGS3"},
-	{AS5047P_REG_PROGOPT, "PROGOPT"},
+	{AS5047P_REG_SETTINGS1, "SETTINGS1"},
+	{AS5047P_REG_SETTINGS2, "SETTINGS2"},
 	{AS5047P_REG_DIAAGC, "DIAAGC"},
 	{AS5047P_REG_MAG, "MAG"},
 	{AS5047P_REG_ANGLEUNC, "ANGLEUNC"},
 	{AS5047P_REG_ANGLECOM, "ANGLECOM"},
 };
+const size_t as5047p_num_regs = ARRAY_SIZE(as5047p_regs);
 
 int as5047p_init(void)
 {
@@ -98,23 +94,57 @@ static int transfer_frame(const uint8_t tx_data[2], uint8_t rx_data[2])
 	return ret;
 }
 
-uint16_t as5047p_read_reg(uint16_t reg)
+static int read_frame(uint16_t reg, uint16_t *frame)
 {
 	uint16_t command = add_parity(AS5047P_CMD_READ | (reg & AS5047P_DATA_MASK));
 	const uint8_t tx_cmd[2] = {(uint8_t)(command >> 8), (uint8_t)(command & 0xFF)};
 	const uint8_t tx_nop[2] = {0xC0, 0x00};
-	uint8_t rx_buf[2];
+	uint8_t rx_buf[2] = {0};
+
+	k_mutex_lock(&bus_lock, K_FOREVER);
 
 	/* Frame 1: send command */
-	transfer_frame(tx_cmd, rx_buf);
+	int ret = transfer_frame(tx_cmd, rx_buf);
 
-	/* tCSn delay */
-	k_busy_wait(1);
+	if (ret == 0) {
+		/* tCSn delay */
+		k_busy_wait(1);
 
-	/* Frame 2: get data */
-	transfer_frame(tx_nop, rx_buf);
+		/* Frame 2: get data */
+		ret = transfer_frame(tx_nop, rx_buf);
+	}
 
-	return ((uint16_t)rx_buf[0] << 8) | rx_buf[1];
+	k_mutex_unlock(&bus_lock);
+
+	*frame = ((uint16_t)rx_buf[0] << 8) | rx_buf[1];
+	return ret;
+}
+
+uint16_t as5047p_read_reg(uint16_t reg)
+{
+	uint16_t frame;
+
+	(void)read_frame(reg, &frame);
+	return frame;
+}
+
+int as5047p_read_checked(uint16_t reg, uint16_t *data, bool *ef)
+{
+	uint16_t frame;
+	int ret = read_frame(reg, &frame);
+
+	if (ret != 0) {
+		return ret;
+	}
+	/* Bit 15 gives the whole frame even parity */
+	if (add_parity(frame & 0x7FFF) != frame) {
+		return -EBADMSG;
+	}
+	*data = frame & AS5047P_DATA_MASK;
+	if (ef) {
+		*ef = (frame & AS5047P_ERROR_FLAG) != 0;
+	}
+	return 0;
 }
 
 int as5047p_write_reg(uint16_t reg, uint16_t data)
@@ -127,16 +157,19 @@ int as5047p_write_reg(uint16_t reg, uint16_t data)
 	uint16_t data_frame = add_parity(data & AS5047P_DATA_MASK);
 	const uint8_t data_buf[2] = {(uint8_t)(data_frame >> 8), (uint8_t)(data_frame & 0xFF)};
 
+	k_mutex_lock(&bus_lock, K_FOREVER);
+
 	int ret = transfer_frame(cmd_buf, NULL);
 
-	if (ret) {
-		return ret;
+	if (ret == 0) {
+		/* Mandatory tCSn delay */
+		k_busy_wait(1);
+
+		ret = transfer_frame(data_buf, NULL);
 	}
 
-	/* Mandatory tCSn delay */
-	k_busy_wait(1);
-
-	return transfer_frame(data_buf, NULL);
+	k_mutex_unlock(&bus_lock);
+	return ret;
 }
 
 uint16_t as5047p_read_angle_raw(void)
@@ -171,13 +204,13 @@ void as5047p_dump_registers(void)
 	printk("%-12s | %-6s | %-6s\n", "Register", "Addr", "Value");
 	printk("------------------------------\n");
 
-	for (size_t i = 0; i < ARRAY_SIZE(reg_list); i++) {
-		uint16_t value = as5047p_read_reg(reg_list[i].addr);
+	for (size_t i = 0; i < as5047p_num_regs; i++) {
+		uint16_t value = as5047p_read_reg(as5047p_regs[i].addr);
 		uint16_t data = value & AS5047P_DATA_MASK;
 		bool error = (value & AS5047P_ERROR_FLAG) != 0;
 
 		printk("%-12s | 0x%04X | 0x%04X %s\n",
-		       reg_list[i].name, reg_list[i].addr, data, error ? "(ERR)" : "");
+		       as5047p_regs[i].name, as5047p_regs[i].addr, data, error ? "(ERR)" : "");
 	}
 	printk("------------------------------\n\n");
 }

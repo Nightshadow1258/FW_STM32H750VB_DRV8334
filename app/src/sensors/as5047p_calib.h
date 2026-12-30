@@ -6,10 +6,13 @@
 /**
  * @file AS5047P characterization capture.
  *
- * A rising edge on the "meas_trigger" GPIO starts a capture of
- * CONFIG_APP_AS5047P_CALIB_SAMPLES samples (ABI angle + SPI angle) at
- * CONFIG_APP_AS5047P_CALIB_INTERVAL_US. The result is printed as CSV
- * (including the currently stored linearization) for offline evaluation;
+ * A rising edge on the "meas_trigger" GPIO, or "mps capture", starts a
+ * capture of CONFIG_APP_AS5047P_CALIB_SAMPLES samples (ABI angle + SPI
+ * angle) at CONFIG_APP_AS5047P_CALIB_INTERVAL_US; start and end are reported
+ * on the shell. Sample count and interval must match the capture of the
+ * STM32F405_DRV8424_Stepper project, whose "start_process" drives the trigger
+ * and records the same run. "mps capdump" prints it as CSV (including the currently
+ * stored linearization) for offline evaluation;
  * the resulting LUT is stored with the "mps" shell commands (mps_calib.h).
  *
  * Enabled with CONFIG_APP_AS5047P_CALIB.

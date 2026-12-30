@@ -1,0 +1,69 @@
+# Config for magnet_sim.py (AS5047P encoder magnet with steel shaft and screws)
+# Run with: python magnet_sim.py config.yaml               (window)
+#           python magnet_sim.py config.yaml --rotation    (one full turn: CSV and images)
+# Lengths in mm, angles in degrees. "--set name=value" on the command line overrides these values.
+
+# Everything that turns with the shaft
+rotor:
+  D: 8.0               # magnet diameter
+  h: 1.0               # magnet thickness
+  Br: 1.30             # remanence [T]: N35 1.19, N38 1.24, N42 1.30, N52 1.45, SmCo YXG30 1.08
+  magnet_x: 0.0        # magnet centre beside the shaft axis (mounted off-centre)
+  magnet_y: 0.0
+  wobble_deg: 0.0      # magnet face tilted against the shaft axis
+  wobble_dir_deg: 0.0
+  shaft_steel: true
+  shaft_d: 6.0         # SK3 5055 shaft
+  shaft_gap: 7.0       # shaft end to the back of the magnet
+  shaft_len: 30.0
+  screw_steel: true
+  circle_d: 18.0       # 3 screws at 120 deg on this circle
+  head_d: 6.0
+  head_h: 2.0          # assumed
+  screw_d: 2.5
+  screw_len: 10.0      # thread below the head, assumed
+  recess: 0.0          # screw head top below the magnet face
+
+# Chip position and shaft tilt (fixed with the mount)
+mount:
+  gap: 1.3             # magnet face to package surface
+  chip_x: 0.0          # chip centre beside the motor axis
+  chip_y: 0.0
+  tilt_deg: 0.0        # rotation axis tilted against the mount normal
+  tilt_dir_deg: 0.0    # direction the axis leans to
+  pivot_mm: 60.0       # motor mounting surface below the magnet face
+
+# Open a plot window after saving (--rotation, --sweep)
+show_plot: true
+
+# Output directory (relative to this config file) and start of the file names
+output_dir: output
+output_name: magnet_sim
+
+# Image formats to save: "png", "jpeg", "pdf", "svg"
+save_formats:
+  image:
+    - "png"
+
+# Leave commented out to use the default title
+# plot_title: "AS5047P magnet simulation"
+
+# Plot formatting (Documentation/Plots/PLOT_STYLE.md)
+plot_format:
+  size:
+    width: 12
+    height: 7.5
+  font_sizes:
+    axis: 14
+    title: 16
+    legend: 12
+    ticks: 12
+  grid:
+    major:
+      color: "#000000"  # not "#00000000": alpha 0 is invisible in current matplotlib
+      linestyle: ":"
+      linewidth: 0.8
+    minor:
+      color: "#A8A8A8C8"
+      linestyle: ":"
+      linewidth: 0.5

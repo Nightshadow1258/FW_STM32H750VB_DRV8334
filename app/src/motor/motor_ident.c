@@ -43,6 +43,9 @@ LOG_MODULE_REGISTER(motor_ident, LOG_LEVEL_INF);
 #define CAPTURE_MAX_DECIM   64
 #define L_REPEATS           4   /* tau = mean of this many step responses */
 #define L_STEP_LOW          0.5f /* step from 50 % to 100 % of the test current */
+/* Step command to effect, in raw 20 kHz samples (CCR preload + averaging);
+ * 1.0 overestimated tau by 6-7 % in the simulation, 1.5 gives ~0 % bias */
+#define STEP_DELAY_SAMPLES  1.5f
 /* Step 3/4: rotation */
 #define IDENT_ELEC_REVS     2
 #define ROTATE_STEPS        400
@@ -53,9 +56,25 @@ LOG_MODULE_REGISTER(motor_ident, LOG_LEVEL_INF);
 #define STACK_SIZE 1536
 #define PRIORITY   6
 
+/* Encoder sweep */
+#define SWEEP_MOVE_STEPS    20  /* ROTATE_STEP_MS each: 200 ms per point */
+#define SWEEP_SETTLE_MS     200
+#define SWEEP_SLIP_RAD      (PI / 2.0f) /* abort above this error */
+
 static struct motor_ident_result result;
+static struct motor_sweep_result sweep;
 static volatile bool running;
 static float capture_buf[CAPTURE_LEN];
+
+enum job {
+	JOB_IDENT,
+	JOB_SWEEP,
+};
+static enum job job;
+
+/* Error target of the running job */
+static bool *job_ok = &result.ok;
+static const char **job_error = &result.error;
 
 static K_SEM_DEFINE(start_sem, 0, 1);
 
@@ -68,9 +87,18 @@ static bool faulted(void)
 
 static int fail(const char *why)
 {
-	result.ok = false;
-	result.error = why;
+	*job_ok = false;
+	*job_error = why;
 	return -EIO;
+}
+
+static float wrap_pi(float a)
+{
+	a = fmodf(a + PI, TWO_PI_F);
+	if (a < 0.0f) {
+		a += TWO_PI_F;
+	}
+	return a - PI;
 }
 
 /* Average phase currents over AVG_MS after RAMP_SETTLE_MS of settling */
@@ -250,8 +278,13 @@ static float step_tau(float v1, float v2, uint32_t decim)
 	if (x < 0.0f || x * 5.0f > (float)(n - CAPTURE_PRE)) {
 		return 0.0f;
 	}
-	/* The new duty takes effect one sample after the step command */
-	const float tau = (x - 1.0f) * (float)decim * SAMPLE_S;
+	/*
+	 * The step is written in the ISR of sample CAPTURE_PRE, the preloaded
+	 * duty becomes active at the next update event and each sample is a
+	 * PWM-period average: in total STEP_DELAY_SAMPLES raw samples
+	 * (independent of decim) before the current starts to rise.
+	 */
+	const float tau = (x * (float)decim - STEP_DELAY_SAMPLES) * SAMPLE_S;
 
 	return tau > SAMPLE_S ? tau : SAMPLE_S;
 }
@@ -433,39 +466,61 @@ static int ident_encoder(float i_align)
 	return 0;
 }
 
-static void run(void)
+/* Lowered trip level for a measurement at i_test; restored by session_end() */
+static struct motor_params session_saved;
+
+static int session_begin(float i_test)
 {
-	const struct motor_params saved = *motor_params_get();
-	struct motor_params tmp = saved;
+	session_saved = *motor_params_get();
+
+	/* The test current must stay clear of the active current limit */
+	if (i_test > 0.8f * session_saved.i_max_a) {
+		LOG_ERR("Current limit %.2f A", (double)session_saved.i_max_a);
+		return fail("test current above 80 % of the current limit ('motor param set imax')");
+	}
+
+	struct motor_params tmp = session_saved;
+
+	tmp.i_max_a = MIN(session_saved.i_max_a, IDENT_TRIP_FACTOR * i_test + IDENT_TRIP_MARGIN_A);
+	motor_params_apply(&tmp);
+	return 0;
+}
+
+/* Turns the result of foc_voltage_vector()/foc_current_vector() into a reason */
+static int start_error(int ret)
+{
+	return fail(ret == -EAGAIN ? "current offsets not valid" :
+		    ret == -EPERM ? "motor in FAULT, run 'motor clear'" :
+				    "bridge could not be armed (nFAULT?)");
+}
+
+static void session_end(void)
+{
+	foc_stop();
+	/* Restore the limit only: the job may not change other parameters */
+	struct motor_params p = *motor_params_get();
+
+	p.i_max_a = session_saved.i_max_a;
+	motor_params_apply(&p);
+}
+
+static void run_ident(void)
+{
 	const float vbus = board_info_vbus_nom();
 	float v1 = 0.0f;
 	float v2 = 0.0f;
 
-	/* Lower trip level for the measurement */
-	/* The test current must stay clear of the active current limit */
-	if (result.i_test > 0.8f * saved.i_max_a) {
-		fail("test current above 80 % of the current limit ('motor param set imax')");
-		result.done = true;
-		LOG_ERR("Identification failed: %s (limit %.2f A)", result.error,
-			(double)saved.i_max_a);
-		return;
+	if (session_begin(result.i_test) == 0) {
+		int ret = foc_voltage_vector(0.0f, 0.0f, 0.0f);
+
+		if (ret < 0) {
+			start_error(ret);
+		} else if (ident_r(vbus, &v1, &v2) == 0 && ident_l(v1, v2) == 0 &&
+			   ident_encoder(result.i_test) == 0) {
+			result.ok = true;
+		}
+		session_end();
 	}
-	tmp.i_max_a = MIN(saved.i_max_a, IDENT_TRIP_FACTOR * result.i_test + IDENT_TRIP_MARGIN_A);
-	motor_params_apply(&tmp);
-
-	int ret = foc_voltage_vector(0.0f, 0.0f, 0.0f);
-
-	if (ret < 0) {
-		fail(ret == -EAGAIN ? "current offsets not valid" :
-		     ret == -EPERM ? "motor in FAULT, run 'motor clear'" :
-				     "bridge could not be armed (nFAULT?)");
-	} else if (ident_r(vbus, &v1, &v2) == 0 && ident_l(v1, v2) == 0 &&
-		   ident_encoder(result.i_test) == 0) {
-		result.ok = true;
-	}
-
-	foc_stop();
-	motor_params_apply(&saved);
 	result.done = true;
 
 	if (result.ok) {
@@ -473,6 +528,157 @@ static void run(void)
 			"and 'motor param save'");
 	} else {
 		LOG_ERR("Identification failed: %s", result.error);
+	}
+}
+
+/* ---------------------------------------------------------------------- */
+/* Encoder sweep                                                          */
+/* ---------------------------------------------------------------------- */
+
+/* Measured electrical angle for ABI counts, with the sweep's parameters */
+static float sweep_measured(uint32_t counts)
+{
+	return counts_to_elec(counts, sweep.direction, sweep.pole_pairs) - sweep.offset_rad;
+}
+
+static float sweep_theta(int k)
+{
+	return sweep.theta0_rad +
+	       (float)k * TWO_PI_F * (float)sweep.pole_pairs / (float)MOTOR_SWEEP_POINTS;
+}
+
+/* Electrical error commanded - measured at point k, wrapped to +-pi */
+static float sweep_err(int k, const uint32_t *c)
+{
+	return wrap_pi(sweep_theta(k) - sweep_measured(c[k]));
+}
+
+/* Move to point k from angle "from", settle, read the encoder, check slip */
+static int sweep_point(float from, int k, uint32_t *c)
+{
+	if (rotate(sweep.i_test, from, sweep_theta(k), SWEEP_MOVE_STEPS) < 0) {
+		return -EIO;
+	}
+	k_msleep(SWEEP_SETTLE_MS);
+	if (faulted()) {
+		return fail("fault during the sweep");
+	}
+	c[k] = as5047p_abi_counts();
+
+	const float e = sweep_err(k, c);
+
+	if (fabsf(e) > SWEEP_SLIP_RAD) {
+		LOG_ERR("Point %d: error %.1f deg el.", k, (double)(e * 180.0f / PI));
+		return fail("rotor slipped or blocked (error > 90 deg el.): more current? load?");
+	}
+	return 0;
+}
+
+static void sweep_evaluate(void)
+{
+	const int n = MOTOR_SWEEP_POINTS;
+	float m[MOTOR_SWEEP_POINTS];
+	float s = 0.0f, c = 0.0f, fr = 0.0f;
+
+	for (int k = 0; k < n; k++) {
+		const float ef = sweep_err(k, sweep.c_fwd);
+		const float eb = sweep_err(k, sweep.c_back);
+
+		m[k] = atan2f(sinf(ef) + sinf(eb), cosf(ef) + cosf(eb));
+		fr += wrap_pi(ef - eb) * 0.5f;
+		s += sinf(m[k]);
+		c += cosf(m[k]);
+	}
+	sweep.offset_err = atan2f(s, c);
+	sweep.friction = fr / (float)n;
+
+	float lo = 0.0f, hi = 0.0f, sq = 0.0f, a = 0.0f, b = 0.0f;
+
+	for (int k = 0; k < n; k++) {
+		const float r = wrap_pi(m[k] - sweep.offset_err);
+		const float mech = as5047p_abi_mech_angle_rad(sweep.c_fwd[k]);
+
+		lo = MIN(lo, r);
+		hi = MAX(hi, r);
+		sq += r * r;
+		a += r * cosf(mech);
+		b += r * sinf(mech);
+	}
+	sweep.nl_pp = hi - lo;
+	sweep.nl_rms = sqrtf(sq / (float)n);
+	sweep.nl_h1_amp = 2.0f * sqrtf(a * a + b * b) / (float)n;
+	sweep.nl_h1_phase_rad = atan2f(b, a);
+	if (sweep.nl_h1_phase_rad < 0.0f) {
+		sweep.nl_h1_phase_rad += TWO_PI_F;
+	}
+
+	float off = fmodf(sweep.offset_rad - sweep.offset_err, TWO_PI_F);
+
+	sweep.offset_new_rad = off < 0.0f ? off + TWO_PI_F : off;
+}
+
+static int sweep_turn(void)
+{
+	const struct motor_params *p = motor_params_get();
+	const int n = MOTOR_SWEEP_POINTS;
+	const float step = TWO_PI_F * (float)sweep.pole_pairs / (float)n;
+	float kp, ki;
+
+	/* Start at the rotor's present electrical angle: no jump when aligning */
+	sweep.theta0_rad = sweep_measured(as5047p_abi_counts());
+
+	foc_ivec_gains(p->r_phase_ohm, (p->valid & MOTOR_PARAM_VALID_L) ? p->l_phase_h : 0.0f,
+		       &kp, &ki);
+	int ret = foc_current_vector(sweep.i_test, sweep.theta0_rad - step, 0.0f, kp, ki);
+
+	if (ret < 0) {
+		return start_error(ret);
+	}
+	k_msleep(ALIGN_MS);
+
+	/* Forward; point 0 is also approached from below */
+	LOG_INF("Sweep forward (%d points)", n);
+	for (int k = 0; k < n; k++) {
+		if (sweep_point(sweep_theta(k) - step, k, sweep.c_fwd) < 0) {
+			return -EIO;
+		}
+		sweep.n_fwd = (uint16_t)(k + 1);
+	}
+
+	/* One point beyond the last, then back down */
+	if (rotate(sweep.i_test, sweep_theta(n - 1), sweep_theta(n), SWEEP_MOVE_STEPS) < 0) {
+		return -EIO;
+	}
+	k_msleep(SWEEP_SETTLE_MS);
+	LOG_INF("Sweep backward");
+	for (int k = n - 1; k >= 0; k--) {
+		if (sweep_point(sweep_theta(k + 1), k, sweep.c_back) < 0) {
+			return -EIO;
+		}
+		sweep.n_back = (uint16_t)(n - k);
+	}
+	return 0;
+}
+
+static void run_sweep(void)
+{
+	if (session_begin(sweep.i_test) == 0) {
+		if (sweep_turn() == 0) {
+			sweep_evaluate();
+			sweep.ok = true;
+		}
+		session_end();
+	}
+	sweep.done = true;
+
+	if (sweep.ok) {
+		LOG_INF("Sweep done: offset error %.1f deg el., friction %.1f deg el., "
+			"nonlinearity %.1f deg el. p-p: 'motor ident sweepshow'",
+			(double)(sweep.offset_err * 180.0f / PI),
+			(double)(sweep.friction * 180.0f / PI),
+			(double)(sweep.nl_pp * 180.0f / PI));
+	} else {
+		LOG_ERR("Sweep failed: %s", sweep.error);
 	}
 }
 
@@ -484,7 +690,15 @@ static void ident_thread(void *p1, void *p2, void *p3)
 
 	while (true) {
 		k_sem_take(&start_sem, K_FOREVER);
-		run();
+		if (job == JOB_SWEEP) {
+			job_ok = &sweep.ok;
+			job_error = &sweep.error;
+			run_sweep();
+		} else {
+			job_ok = &result.ok;
+			job_error = &result.error;
+			run_ident();
+		}
 		running = false;
 	}
 }
@@ -502,6 +716,7 @@ int motor_ident_start(float i_test)
 
 	memset(&result, 0, sizeof(result));
 	result.i_test = i_test;
+	job = JOB_IDENT;
 	running = true;
 	k_sem_give(&start_sem);
 	return 0;
@@ -534,5 +749,75 @@ int motor_ident_apply(void)
 	p.valid |= MOTOR_PARAM_VALID_POLE_PAIRS | MOTOR_PARAM_VALID_ENCODER |
 		   MOTOR_PARAM_VALID_R | MOTOR_PARAM_VALID_L;
 	motor_params_apply(&p);
+	return 0;
+}
+
+int motor_ident_sweep_start(float i_test)
+{
+	const struct motor_params *p = motor_params_get();
+	const uint8_t need = MOTOR_PARAM_VALID_POLE_PAIRS | MOTOR_PARAM_VALID_ENCODER |
+			     MOTOR_PARAM_VALID_R;
+
+	if (running) {
+		return -EBUSY;
+	}
+	if (!(i_test > 0.0f) || i_test > IDENT_I_MAX) {
+		return -EINVAL;
+	}
+	if ((p->valid & need) != need) {
+		return -ENODATA;
+	}
+
+	memset(&sweep, 0, sizeof(sweep));
+	sweep.i_test = i_test;
+	sweep.pole_pairs = p->pole_pairs;
+	sweep.direction = p->enc_direction;
+	sweep.offset_rad = p->enc_offset_rad;
+	job = JOB_SWEEP;
+	running = true;
+	k_sem_give(&start_sem);
+	return 0;
+}
+
+const struct motor_sweep_result *motor_ident_sweep_result(void)
+{
+	return &sweep;
+}
+
+int motor_ident_sweep_point(int k, struct motor_sweep_point *pt)
+{
+	const float r2d = 180.0f / PI;
+
+	if (!sweep.done || !sweep.ok || k < 0 || k >= MOTOR_SWEEP_POINTS) {
+		return -EINVAL;
+	}
+
+	const float ef = sweep_err(k, sweep.c_fwd);
+	const float eb = sweep_err(k, sweep.c_back);
+
+	pt->abi_deg = (float)sweep.c_fwd[k] * (360.0f / (float)AS5047P_ABI_COUNTS_PER_REV);
+	pt->lin_deg = as5047p_abi_mech_angle_rad(sweep.c_fwd[k]) * r2d;
+	pt->e_fwd = ef * r2d;
+	pt->e_back = eb * r2d;
+	pt->mean = atan2f(sinf(ef) + sinf(eb), cosf(ef) + cosf(eb)) * r2d;
+	pt->half = wrap_pi(ef - eb) * 0.5f * r2d;
+	return 0;
+}
+
+int motor_ident_sweep_apply(void)
+{
+	if (!sweep.done || !sweep.ok) {
+		return -ENODATA;
+	}
+
+	struct motor_params p = *motor_params_get();
+
+	if (p.pole_pairs != sweep.pole_pairs || p.enc_direction != sweep.direction ||
+	    p.enc_offset_rad != sweep.offset_rad) {
+		return -ESTALE;
+	}
+	p.enc_offset_rad = sweep.offset_new_rad;
+	motor_params_apply(&p);
+	/* sweep.offset_rad stays: the table keeps its meaning, a second apply is stale */
 	return 0;
 }

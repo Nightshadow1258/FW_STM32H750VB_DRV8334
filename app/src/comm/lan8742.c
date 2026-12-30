@@ -311,9 +311,9 @@ int lan8742_dhcp_restart(const struct lan8742_config *cfg)
     return 0;
 }
 
-static int echo_reply(struct net_icmp_ctx *ctx, struct net_pkt *pkt,
-                      struct net_icmp_ip_hdr *ip_hdr, struct net_icmp_hdr *icmp_hdr,
-                      void *user_data)
+static enum net_verdict echo_reply(struct net_icmp_ctx *ctx, struct net_pkt *pkt,
+                                   struct net_icmp_ip_hdr *ip_hdr,
+                                   struct net_icmp_hdr *icmp_hdr, void *user_data)
 {
     ARG_UNUSED(ctx);
     ARG_UNUSED(pkt);
@@ -324,7 +324,8 @@ static int echo_reply(struct net_icmp_ctx *ctx, struct net_pkt *pkt,
         memcmp(ip_hdr->ipv4->src, &ping.dst, sizeof(ping.dst)) == 0) {
         k_sem_give(&ping.done);
     }
-    return 0;
+    /* Let other ICMP handlers (e.g. "net ping") see the reply too */
+    return NET_CONTINUE;
 }
 
 int lan8742_ping(const struct lan8742_config *cfg, const struct net_in_addr *dst,

@@ -27,7 +27,7 @@ static void set_defaults(struct motor_params *p)
 {
 	memset(p, 0, sizeof(*p));
 	p->enc_direction = 1;
-	p->i_max_a = MOTOR_PARAMS_I_MAX_LIMIT;
+	p->i_max_a = MOTOR_PARAMS_I_MAX_DEFAULT;
 }
 
 static void sanitize(struct motor_params *p)

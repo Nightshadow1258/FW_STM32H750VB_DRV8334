@@ -22,8 +22,14 @@
 
 #include <zephyr/sys/util.h>
 
-/* Absolute software current limit of this firmware, in A */
-#define MOTOR_PARAMS_I_MAX_LIMIT 10.0f
+/*
+ * Absolute software current limit of this firmware, in A. 15 A allows a 10 A
+ * ident/sweep (test current <= 80 % of i_max needs i_max >= 12.5 A).
+ * ADC range with 1 mOhm and gain 40: about +-41 A.
+ */
+#define MOTOR_PARAMS_I_MAX_LIMIT 15.0f
+/* i_max without stored parameters */
+#define MOTOR_PARAMS_I_MAX_DEFAULT 10.0f
 
 /* Which fields hold real (measured or entered) values */
 #define MOTOR_PARAM_VALID_POLE_PAIRS BIT(0)

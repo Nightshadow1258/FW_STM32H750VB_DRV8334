@@ -55,13 +55,17 @@ if APP_AS5047P_CALIB
 
 config APP_AS5047P_CALIB_SAMPLES
     int "Number of samples per capture"
-    default 4096
+    default 5000
     range 1 8000
+    help
+      Must match APP_AS5047P_CAPTURE_SAMPLES of the STM32F405_DRV8424_Stepper
+      project: its "start_process" triggers this capture and records its own.
 
 config APP_AS5047P_CALIB_INTERVAL_US
     int "Sample interval in microseconds"
-    default 2500
+    default 1000
     help
-      2500 us = 400 Hz sampling.
+      1000 us = 1 kHz sampling. Must match APP_AS5047P_CAPTURE_INTERVAL_US
+      of the STM32F405_DRV8424_Stepper project.
 
 endif # APP_AS5047P_CALIB

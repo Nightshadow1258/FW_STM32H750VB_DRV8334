@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Paul Reisch
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_STM32H750VB_BLDC
+
+# Zephyr sizes the vector table from the highest interrupt in the devicetree.
+# The app connects ADC3 (IRQ 127) directly, without a devicetree node, so use
+# all 150 interrupts of the STM32H750.
+config NUM_IRQS
+	default 150
+
+endif # BOARD_STM32H750VB_BLDC
